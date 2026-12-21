@@ -1,0 +1,7 @@
+{
+  "name": "oz-explainer",
+  "version": "0.1.0",
+  "description": "OZ-Explainer: turn a department's own material (docs, reports, code, data, photos) into a narrated 1920x1080 explainer video that replaces a slide deck. Picks the style per topic, gets the storyboard approved, builds and checks the film.",
+  "author": { "name": "DixitRam" },
+  "keywords": ["video", "explainer", "training", "hyperframes", "tsvg", "oizom"]
+}

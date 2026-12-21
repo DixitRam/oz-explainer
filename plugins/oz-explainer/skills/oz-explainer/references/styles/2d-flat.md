@@ -1,0 +1,47 @@
+# 2D flat tech (AWS) — the default
+
+**References:** AWS "What is Amazon Aurora?", "AWS Security Hub", "Amazon VPC Lattice". All three: 0–1 hard cuts, one continuous take, labels only, no on-screen sentences.
+**Best for:** how a system, process, data flow or calculation works. Scores: clarity 5, look 4, build ease 4/5.
+
+> A grammar, not a template: the devices below are what worked in references and tests. Use them, bend them, or invent your own; the `IDEA` in SPEC must be yours.
+
+## Look
+- Ground cream **#FBF7EA** (light) or deep slate (dark variant, VPC Lattice). Ink **#232F3E**, strokes **2–2.5 px**, round joins. Secondary ink #6B7785.
+- Thin line art; **hero objects filled with a soft 2-stop gradient** inside the line (blue→green, cyan→lavender, green→mint, orange→pink, lavender→pink). No shadows, no outlines-only heroes.
+- Faint background line art (topographic lines, a line-art skyline) at 10–20% ink.
+- Type: Inter. Labels = **small grey kicker over a larger regular-weight name** ("One station / Monitor"). Numbers 700–800 tabular. No bold sentences.
+- Meaning colours only on what they classify.
+
+## Signature devices
+| Device | Use it for | Ref |
+|---|---|---|
+| Open huge on a gradient object, pull out to reveal it as an icon in context | the hook / the main actor | Aurora 0:07.5–0:09.3 |
+| Row of gradient square tiles with a white inner circle sliding in; newest label dark, earlier ones grey | lists of components/inputs | Aurora 0:11–0:12.5 |
+| Dashed connectors with dots travelling along them | data flowing between parts | Aurora 0:30–0:37 |
+| Corner-bracket frames opening around the active part | focus, "this one" | VPC Lattice 0:22.5–0:29.7 |
+| UI-like slider tracks with a knob | values, ranges, thresholds, scaling | Aurora 0:39–0:46 |
+| Zoom-through: object grows past frame, its gradient becomes the next stage | moving inside a component | Security Hub 0:15–0:22 |
+| Speedometer/segmented dial with a needle | a level or category | Aurora 1:26 |
+| Status list rows with a gradient highlight bar | results, checks | Security Hub 0:54–0:56 |
+| Gradient cylinders rising from discs | comparing quantities | (AQI film) |
+
+## One way to build a mechanism section
+Put the parts on one card; reveal step by step with brackets; move the value along a track; carry the result (a chip) back to its owner; dim everything else. Repeat for the next input with a *variation* (different entry, faster) — never the identical move three times.
+
+## Camera world recipe
+1. Lay the system out as a world larger than the frame (e.g. 4000×2400 world px), components 600–900 px apart, so each can be framed on its own at ≥ 1×.
+2. List the framings (centre x, y, scale) per beat in `build.py`; keep reading framings ≥ 0.85×. Author text at `world_font_px(28, smallest_reading_scale)`.
+3. One `#cam` wrapper; power3.inOut 0.8–1.2 s between framings; zoom-throughs 0.6–0.9 s; entrances expo.out 0.5–0.7 s.
+4. Pull back below 0.85× only to show a connection or for the recap, with small detail dimmed (`composition.md`). **Pull-backs must still fill the frame:** a three-station overview lands near 0.45×, so give each station an overview-only version (glyph and label scaled 1.6–2×, faded in as the camera pulls back, faded out on the way in), or bring the stations closer for that shot.
+5. Draw devices, servers, brokers, databases, people etc. with the 2D flat rules in `drawing.md` through `glyph()` (`scripts/glyphs.py` has 8 examples to match); hero glyph 180–260 px, others 120–160 px, white fill until spoken about, then its gradient and 1.15×.
+
+## Ideas to steal or beat
+A data packet that is a physical object (an envelope, a parcel) changing as it passes each stage; a component that opens like a drawer to show its inside; the whole system drawn as one machine; a timeline strip under the diagram that fills as the story moves. Invent your own.
+
+## Pitfalls seen
+- Sparse world: primitive boxes and no people read thin. Draw proper objects per `drawing.md` (silhouette first, 3–8 shapes) and check them on a sheet.
+- Long panel sections get repetitive; vary the move every 6–8 s.
+- Keep labels off strokes (lint helps).
+
+## Assets that raise quality
+Real product photos and app screenshots, brand gradient pairs, calm tech music bed + soft UI clicks/whooshes, better voice.
