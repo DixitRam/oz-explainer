@@ -60,3 +60,5 @@ On a machine with little RAM, never run two renders (or a render and snapshots) 
 - Composition file length warnings for one-world scenes.
 - `text_below_floor` only on frames of a pull-back / recap framing that carries no new information (see `composition.md`).
 Everything else: fix.
+
+**Layout lint.** `check` reports overflow inside a composition, but not a camera world's framing. After `npx hyperframes snapshot --at <hold moments>`, run `python3 <skill>/scripts/frame_lint.py <snapshot dir> --marks <dir>/lint` and fix every finding on a hold frame (`composition.md` §Clean frames).

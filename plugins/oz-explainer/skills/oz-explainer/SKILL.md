@@ -40,7 +40,8 @@ The style files, recipes and examples in `references/` are **a grammar and a rec
 8. **Real things beat drawn stand-ins.** The department's own photos, screens, devices and logo come first. A stock photo standing in for "our" thing is labelled on screen as a stand-in, or not used. Generic objects (servers, keys, trucks, people) you **draw yourself** in the chosen style per `references/drawing.md`: the skill ships drawing rules, not an icon library.
 9. **Text on screen ≥ 28 px at 1080p *as seen through the camera*** (sources/credits may be 18–22 px). Captions on by default.
 10. **Fill the frame.** The subject of each moment uses most of the frame (hero object ≥ 30% of frame height, the active group spans ≥ 60% of the width); no shot where two thirds of the screen is empty cream. Details in `references/composition.md`.
-11. Defaults: 16:9, 1920×1080, 30 fps, conversational narration, captions on, restrained music only if available.
+11. **Every held frame is clean at the edges.** When the camera rests, each thing on screen is wholly inside the frame or wholly outside it: no neighbour peeking in, no panel running off the edge, nothing in the caption band or the logo corner, no child poking out of its parent. "Infinite canvas" is not an excuse. Checked by `Layout` (TSVG) and `frame_lint.py` (both engines); details in `references/composition.md` §Clean frames.
+12. Defaults: 16:9, 1920×1080, 30 fps, conversational narration, captions on, restrained music only if available.
 
 ## The workflow
 
@@ -122,7 +123,9 @@ Give every helper: exact file paths, its deliverable, the render lock (`flock /t
 | `verify_mp4.sh <video.mp4>` | duration, resolution, audio level, hard-cut count, 24-frame contact sheet |
 | `tsvg_single_html.py <film.tsvg> -o out.html` | TSVG deliverable: the latest npm player + the film + every asset (narration, fonts, images) in one offline HTML |
 | `tsvg_html_check.cjs <out.html> [dir] [t,…\|every:2]` | opens that HTML with the network blocked: player starts, no errors, plays with audio; also the fast TSVG snapshot tool (clean frames + contact sheet, ~6 s per film) |
-| `tsvg_helpers.py` | TSVG generator plumbing: GSAP-style tweens as expressions, XML, gradients, clips, captions, `glyph_tsvg()`, the document skeleton |
+| `tsvg_helpers.py` | TSVG generator plumbing: GSAP-style tweens as expressions, XML, gradients, clips, captions, `glyph_tsvg()`, `text_w()`/`row()`/`strike()`, `corner_logo()`, `Layout` (overflow, touching, camera-hold checks before rendering), the document skeleton |
+| `tsvg_lint.py <film.tsvg>` | static lint of the TSVG, no rendering: text wider than (or within 12 px of the edge of) the card, pill, sticker or button it sits in; strike/underline lines running out of their box; overlapping labels |
+| `frame_lint.py <frames dir> [--marks dir]` | pixel lint on snapshot frames of either engine: content cut by the frame edge, anything in the caption band besides the caption, anything in the logo corner; writes marked copies |
 | `package_hyperframes.py [dir] -o x.zip` | files-only delivery of a HyperFrames film: project zip + `RENDER.md`, no MP4 |
 | `setup.sh` | run once on a new machine: checks node, ffmpeg, hyperframes, the TSVG CLI and its Chrome; creates the Kokoro venv |
 | `check_pronunciation.py <proj>` | agents can't listen: transcribes each scene clip and diffs it against the script; respell what it flags |

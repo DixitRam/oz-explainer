@@ -29,6 +29,15 @@ Narrate the idea; show the exact strings on a card.
 - Connectors: dashed 2.5 px with a travelling dot (0.6–1.2 s per hop) when data moves; solid when it's a static relationship.
 - Draw components per `drawing.md` (2D flat: `glyph()` from `scripts/glyphs.py`) at 120–220 px; a component the narration is on gets 1.15× and its gradient, others white fill.
 
+## Clean frames (pilot users saw every one of these)
+A frame where the camera rests is judged like a designed slide. Each of these was in a shipped test film:
+- **Nothing cut by the frame edge.** Neighbouring stations peeking in ("OCK-", "oject I" down the left side), a panel running off the bottom, the previous dialog's buttons hanging from the top. Space world stations at least one frame width ÷ the smallest scale apart, or fade what is not in the shot; moving shots may cut things, holds may not.
+- **A zoom shows a whole thing.** Zooming 2× into a UI panel crops the list beside it into fragments. Frame the whole part (card, panel, dialog) inside the safe area, and fade the parent's other parts; or lift the part out of the screen as its own enlarged card and frame that. Never frame "the middle of a screen".
+- **Fit the shot to the safe area minus the caption band and the logo corner:** screen box x 96–1824, y 54–890, and nothing in x > 1560, y < 150. A dialog whose buttons sit under the captions does not fit: scale down, or frame the top and then move to the buttons when they matter.
+- **Children stay inside their parents** with padding: a slide-in panel ends at its window's border, a sticker label fits its box (measure with `text_w()`, then shrink the font or widen the carrier), a focus ring stays inside its card (grow the card or use a smaller ring).
+- **UI redraws stay readable at the framing they are shown in.** A whole-app framing at 0.9× turns 16 px rows into 14 px: show fewer rows bigger, or don't let the viewer need to read them there.
+- Check them: TSVG with `Layout` in the generator (every box with its parent, every camera hold with `show=`), both engines with `scripts/frame_lint.py` on the hold frames (`qa.md`).
+
 ## Camera landings
 - **Arrive at something.** When the camera lands on a station, something is already there or starts appearing within 0.3 s; never land on empty ground and wait for the word.
 - Keep tall prints and big objects above the caption band (lower 15%).

@@ -4,7 +4,7 @@ A successful render proves nothing. Look at the frames.
 
 ## Loop (expect 2–4 rounds)
 1. `npx hyperframes check --json` → 0 errors (TSVG: `tsvg check` and `make`, see `build-tsvg.md` §QA; the questions below are the same).
-2. Snapshot **every QA moment from `SPEC.md` and at least one mid-animation frame per scene** (not only resting states) (each hand-off, each number landing, start and end): `npx hyperframes snapshot --at t1,t2,...`. **Read the contact-sheet grids it writes first** (a few images instead of dozens); open single frames only where something looks wrong.
+2. Snapshot **every QA moment from `SPEC.md` and at least one mid-animation frame per scene** (not only resting states) (each hand-off, each number landing, start and end): `npx hyperframes snapshot --at t1,t2,...`. Use the contact sheet only to check the flow (order, pacing, empty beats). **Judge layout on full-size frames:** open every hold frame at full size (or at most 2 frames side by side). At contact-sheet size a label running 17 px out of its card, or a strike sticking out of its pill, is invisible: both shipped in a test film that passed a contact-sheet review.
 3. For each frame ask:
    - Does it show what the narration says at that second? (storyboard match)
    - Is the key thing large, centred enough, and the only focus? Does the subject fill the frame (`composition.md`: hero ≥ 30% height, group ≥ 60% width, no frame two-thirds empty)?
@@ -16,11 +16,14 @@ A successful render proves nothing. Look at the frames.
    - **Is every chart still true where its animation ends?** (a bar that lands at the wrong height, a scale that changed, a label left from the previous step). Two labels at one position must agree ("2×" beside "2.1×" is an error).
    - In camera worlds `check` can't see what is off-frame: look for props parked just outside that drift in, and for tall prints running into the caption band.
    - Captions readable and not covering the subject? Nothing else in the caption band (bottom labels end ≥ 24 px above the first caption line)?
+   - **Edge, caption band, logo corner (lint first):** run `python3 <skill>/scripts/frame_lint.py qa/r1 --marks qa/r1/lint` on the hold frames (camera at rest) and open the marked copies. Every finding on a hold is a MUST fix: move the neighbour fully out (or fade it), refit the framing, or lift the content above the caption band. Moving-shot frames may cut things; nothing else is "accepted".
+   - **Overflow:** TSVG: `python3 <skill>/scripts/tsvg_lint.py film.tsvg` must print 0 findings (text past its card or pill, strike lines past their box, overlapping labels). Then by eye: any child past its parent (panel past its window, label past its sticker, ring past its card), any two controls touching? TSVG: `Layout.check()` must print nothing.
+   - **Icons:** is each icon the product's own glyph, centred in its ring, not covered by the cursor? Is an absent icon shown as empty space, not a stand-in glyph?
    - **Joint check (zoom):** for every drawn object and every text row with arrows or decorations, crop the frame at 200% (`magick frame.png -crop 500x350+X+Y -resize 200% crop.png`) and look for: fill poking past its outline, parts that should join but leave a gap or overlap, double lines, strike/underline not matching the text width, an arrow or line touching a word, a label touching its box border, unrelated objects touching. Fix every one; these are what viewers notice first (`drawing.md` §Clean joins).
 4. Fix in the generator (`build.py` / `gen.py`), rebuild, re-check, re-snapshot only what changed.
 4b. **Fresh eyes:** if helper agents are available, have a reviewer judge the round-2 frames (see SKILL.md); it finds what the builder no longer sees. Give it the SPEC IDEA section and ask it to confirm the idea is on screen at the listed moments.
 4c. **Variety check:** does this look like the last film from this skill or the worked example? Name the device this film invented (`SPEC.md` IDEA) and point to the frames where it appears: snapshot every moment listed under IDEA "Where it is seen" and check each half of the idea is visible, not only said. If you can't, the film is a template: rethink one beat.
-5. Write `REVIEW.md`: what you checked, what you fixed, what you accepted and why.
+5. Write `REVIEW.md`: what you checked, what you fixed, what you accepted and why. You may not accept edge cuts, caption-band clutter, logo-corner clutter or overflow on a hold frame, and you may not skip the reviewer pass when helper agents exist (without them, do it yourself on fresh snapshots and say so).
 
 ## Give the user the preview
 `npx hyperframes preview --background` → give the link; they scrub and comment. Render the final only after approval (or if they asked for no stops).

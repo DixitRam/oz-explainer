@@ -174,6 +174,94 @@ def strike(x_left, yc, s, size, weight=400, color="#293B4B", font="fonts/Montser
     return el("line", x1=round(x_left, 1), y1=round(yc + size * 0.02, 1), x2=round(x_left + w, 1), y2=round(yc + size * 0.02, 1),
               stroke=color, sw=round(size * 0.07, 1), **a)
 
+# ---------------------------------------------------------------- layout check (world boxes and camera holds)
+class Layout:
+    """Record the boxes you place (world px) and check them before rendering. Catches overflow (a panel
+    past its window, a label wider than its sticker, a ring past its card), touching neighbours, and
+    camera holds that cut something at the frame edge or put it under the captions or the logo.
+
+        L = Layout()
+        L.add("window", 2700, 1650, 1700, 900)
+        L.add("panel", 3600, 1700, 760, 820, parent="window", pad=0)     # must sit inside window
+        L.add("sticker", x, y, tw("TVSO26ACCESS", 28, 600) + 48, 56, parent="box", pad=8)
+        L.add("input", ...); L.add("button", ..., gap_ok=())             # siblings keep >= 16 px apart
+        L.hold("s4", cx, cy, scale, show=["panel"])    # camera at rest: (cx, cy) world point at screen
+                                                       # (960, 470), like CAMX/CAMY in the examples
+        for msg in L.check(): print(msg)                 # an empty list means clean
+
+    A hold passes when every box named in `show` (and its children) lies inside the action-safe area
+    above the caption band and outside the logo corner, and every other recorded box is either inside
+    that area too or wholly off-frame; nothing may be cut by the edge. A zoom onto a part (show=["panel"])
+    may crop the part's parents, but the parents' other children (the list beside the panel) must then be
+    inside, off-frame or hidden: fade them, or lift the part out as its own card."""
+    SAFE = (96, 54, 1824, 890)        # x0, y0, x1, y1 on screen: 90% action-safe, above the caption band
+    LOGO = (1560, 0, 1920, 150)
+
+    def __init__(self, min_gap=16, anchor=(960, 470)):
+        self.b, self.holds, self.min_gap, self.anchor = {}, [], min_gap, anchor
+
+    def add(self, name, x, y, w, h, parent=None, pad=0, gap_ok=()):
+        """Box at (x, y) size w×h in world px. parent: must contain it with `pad` px to spare.
+        gap_ok: names of siblings it may touch or overlap on purpose (a badge on a card's corner)."""
+        self.b[name] = dict(r=(x, y, x + w, y + h), parent=parent, pad=pad, ok=set(gap_ok))
+        return name
+
+    def hold(self, label, cx, cy, scale, show=(), hidden=()):
+        """A camera rest. hidden: recorded boxes not visible at this hold (faded out, not built yet)."""
+        self.holds.append((label, cx, cy, scale, list(show), set(hidden)))
+
+    def _kids(self, n):
+        out = [n]
+        for k, v in self.b.items():
+            if v["parent"] in out and k not in out:
+                out.append(k)
+        return out
+
+    def check(self):
+        msgs, B = [], self.b
+        for n, v in B.items():                                   # containment
+            p = v["parent"]
+            if p:
+                (x0, y0, x1, y1), (X0, Y0, X1, Y1), d = v["r"], B[p]["r"], v["pad"]
+                over = max(X0 + d - x0, Y0 + d - y0, x1 - (X1 - d), y1 - (Y1 - d))
+                if over > 0.5:
+                    msgs.append(f"overflow: {n} runs {over:.0f} px past {p} (pad {d})")
+        names = list(B)
+        for i, a in enumerate(names):                            # siblings touching
+            for c in names[i + 1:]:
+                A, C = B[a], B[c]
+                if A["parent"] != C["parent"] or c in A["ok"] or a in C["ok"]:
+                    continue
+                (ax0, ay0, ax1, ay1), (cx0, cy0, cx1, cy1) = A["r"], C["r"]
+                gx, gy = max(cx0 - ax1, ax0 - cx1), max(cy0 - ay1, ay0 - cy1)
+                gap = max(gx, gy)
+                if gap < self.min_gap:
+                    msgs.append(f"{'overlap' if gap < 0 else 'too close'}: {a} and {c} ({gap:.0f} px, need {self.min_gap})")
+        ax, ay = self.anchor
+        S, L = self.SAFE, self.LOGO
+        for label, cx, cy, s, show, hidden in self.holds:        # camera holds
+            must = {k for n in show for k in self._kids(n)}
+            up = set()                                           # ancestors of what is shown: a zoom may crop them
+            for n in show:
+                p = B[n]["parent"]
+                while p:
+                    up.add(p); p = B[p]["parent"]
+            for n, v in B.items():
+                if n in hidden or v["parent"] in hidden or n in up:
+                    continue
+                x0, y0, x1, y1 = v["r"]
+                X0, Y0, X1, Y1 = ax + s * (x0 - cx), ay + s * (y0 - cy), ax + s * (x1 - cx), ay + s * (y1 - cy)
+                off = X1 <= 0 or X0 >= 1920 or Y1 <= 0 or Y0 >= 1080
+                inside = X0 >= S[0] and Y0 >= S[1] and X1 <= S[2] and Y1 <= S[3]
+                in_logo = X1 > L[0] and Y0 < L[3] and X0 < L[2] and Y1 > L[1]
+                if n in must and not inside:
+                    msgs.append(f"hold {label}: {n} not inside the safe area ({X0:.0f},{Y0:.0f})-({X1:.0f},{Y1:.0f})")
+                elif not off and not inside and (v["parent"] is None or v["parent"] in up):
+                    msgs.append(f"hold {label}: {n} cut by the frame or in the caption band ({X0:.0f},{Y0:.0f})-({X1:.0f},{Y1:.0f}); move it fully in or fully out, or hide it")
+                if not off and in_logo and n not in must and (v["parent"] is None or v["parent"] in up):
+                    msgs.append(f"hold {label}: {n} reaches into the logo corner")
+        return msgs
+
 # ---------------------------------------------------------------- org logo, top-right corner
 LOGO_W, LOGO_RATIO = 220, 3.387          # Oizom horizontal logo: 11520x3401
 def corner_logo(until, on_light="assets/logo/oizom-horizontal-on-light.png",

@@ -37,7 +37,16 @@ Viewers notice a fill poking past its outline or two lines that almost meet befo
 - **Text decorations are measured, not placed.** A strike-through or underline spans the measured text width (`text_w()` in `tsvg_helpers.py`; in HyperFrames use CSS `text-decoration` instead of a drawn line), sits at the text's optical middle (strike: the x-height centre) and uses the text's own colour or the accent at the same thickness ratio (~0.07 × font size).
 - **Inline rows are laid out, not guessed.** "Old → New" style rows: measure each piece, place them left to right with a gap ≥ 0.4 × font size on both sides of the arrow, then centre the whole row as one group. HyperFrames: a flex row with `gap`, never absolute positions per word.
 - **Labels inside a box keep padding** ≥ 24 px from its border (and ≥ 0.6 × font size). A title that sits on the border line on purpose gets a knock-out: a ground-coloured rect behind the text so the line doesn't run through it.
+- **Size every carrier from its text.** A card, pill, sticker, tag or button gets its width from `text_w()` of its longest line + padding (≥ 24 px a side), never a typed-in number: an example value that grows ("TVSO26ACCESS") must not run past the slip.
+- **Decorations cover the text only.** Strike-through and underline span the words (`strike()`), not the pill around them and not its icon; nothing sticks out past the carrier's outline.
+- **Controls in a row keep a gap:** an input and its button, two chips, a value and its icon: ≥ 12 px (≥ 0.4× the font size for text), never glued.
+- **Rings, markers and highlights centre on the thing.** A ring around an icon is centred on the icon's visual centre and stays inside the card; a cursor's tip lands beside the icon, never on top of it, so the icon stays readable while hovered.
 - **Re-check after every scale change.** Joins that look fine at 100% can open or overlap at camera scale 1.6: check zoom crops (`qa.md` joint check).
+
+## Icons and screens from the real product
+- **Use the product's own glyph.** When the source has the UI code or a screenshot, copy the icon's exact path (an `<svg>` in the component, the icon library name and version) and its real size relative to the text; don't redraw a pencil or lock from memory.
+- **An absent thing is shown as absent.** "No icon" means empty space: show the empty spot with a callout or arrow and a label ("no icon"), never an invented placeholder glyph (a dashed circle reads as a third icon).
+- **States match the product:** the disabled look (opacity, grey), the hover look, the tooltip's real text and position. If the source does not say, label it "simplified".
 
 ## 2D flat (AWS)
 - **Box:** 100×100, front view, centred, ~10 px margin.
