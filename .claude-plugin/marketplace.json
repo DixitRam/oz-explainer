@@ -1,15 +1,17 @@
 {
   "name": "oz-explainer",
-  "owner": { "name": "DixitRam" },
+  "owner": {
+    "name": "DixitRam"
+  },
   "metadata": {
     "description": "OZ-Explainer: turn a department's own material into a narrated internal explainer video that replaces a slide deck."
   },
   "plugins": [
     {
-      "name": "oz-explainer",
+      "name": "oz-video",
       "source": "./plugins/oz-explainer",
-      "description": "Narrated department explainer videos (TSVG single HTML for internal use, HyperFrames MP4 or project zip for outside) with the Oizom brand theme.",
-      "version": "0.1.0"
+      "description": "(Beta) Narrated department explainer videos (TSVG single HTML for internal use, HyperFrames MP4 or project zip for outside) with the Oizom brand theme.",
+      "version": "0.1.0-beta.1"
     }
   ]
 }

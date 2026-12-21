@@ -6,7 +6,7 @@ Turn your own material (a manual, report, deck, doc, data) into a 60–90 s narr
 
 | | Claude Code (developers) | claude.ai chat (everyone else) |
 |---|---|---|
-| Install | `/plugin marketplace add DixitRam/oz-explainer` then `/plugin install oz-explainer@oz-explainer`; run the skill's `scripts/setup.sh` once (it tells you what is missing) | download the repo (Code → Download ZIP), zip the folder `plugins/oz-explainer/skills/oz-explainer`, then claude.ai → Settings → Capabilities → turn on code execution → Skills → upload it |
+| Install | `/plugin marketplace add DixitRam/oz-explainer` then `/plugin install oz-video@oz-explainer`; run the skill's `scripts/setup.sh` once (it tells you what is missing) | download the repo (Code → Download ZIP), zip the folder `plugins/oz-explainer/skills/oz-explainer`, then claude.ai → Settings → Capabilities → turn on code execution → Skills → upload it |
 | You get | internal: one `.html` film · external: an `.mp4` | internal: one `.html` film · external: a HyperFrames project `.zip` (a developer or the HyperFrames desktop app renders the MP4) |
 | Voice | local Kokoro voice | Kokoro if the chat sandbox allows the install; otherwise captions only (it will say so) |
 | Time / cost | ~30 min, ~$15–20 per film | not yet measured |
