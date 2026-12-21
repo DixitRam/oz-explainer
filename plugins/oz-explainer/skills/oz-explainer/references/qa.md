@@ -15,7 +15,8 @@ A successful render proves nothing. Look at the frames.
    - Numbers equal `FACTS.md`? Units right? Typos? Source line visible where a number is shown?
    - **Is every chart still true where its animation ends?** (a bar that lands at the wrong height, a scale that changed, a label left from the previous step). Two labels at one position must agree ("2×" beside "2.1×" is an error).
    - In camera worlds `check` can't see what is off-frame: look for props parked just outside that drift in, and for tall prints running into the caption band.
-   - Captions readable and not covering the subject?
+   - Captions readable and not covering the subject? Nothing else in the caption band (bottom labels end ≥ 24 px above the first caption line)?
+   - **Joint check (zoom):** for every drawn object and every text row with arrows or decorations, crop the frame at 200% (`magick frame.png -crop 500x350+X+Y -resize 200% crop.png`) and look for: fill poking past its outline, parts that should join but leave a gap or overlap, double lines, strike/underline not matching the text width, an arrow or line touching a word, a label touching its box border, unrelated objects touching. Fix every one; these are what viewers notice first (`drawing.md` §Clean joins).
 4. Fix in the generator (`build.py` / `gen.py`), rebuild, re-check, re-snapshot only what changed.
 4b. **Fresh eyes:** if helper agents are available, have a reviewer judge the round-2 frames (see SKILL.md); it finds what the builder no longer sees. Give it the SPEC IDEA section and ask it to confirm the idea is on screen at the listed moments.
 4c. **Variety check:** does this look like the last film from this skill or the worked example? Name the device this film invented (`SPEC.md` IDEA) and point to the frames where it appears: snapshot every moment listed under IDEA "Where it is seen" and check each half of the idea is visible, not only said. If you can't, the film is a template: rethink one beat.

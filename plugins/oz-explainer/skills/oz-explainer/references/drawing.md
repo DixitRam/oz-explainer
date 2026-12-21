@@ -28,6 +28,17 @@ The skill ships **rules and a renderer, not an icon library**. Every topic needs
 - **Animate the wrapper.** Give each drawing an id on its outer `<g>` or `<div>`; GSAP moves that, never the paths inside.
 - **Meaning colour only where it classifies** (status, category). Otherwise the style's neutral fill.
 
+## Clean joins and alignment (every style; pilot users saw these)
+Viewers notice a fill poking past its outline or two lines that almost meet before they notice anything else. Build every drawing from shared numbers, not eyeballed coordinates.
+- **Fill and outline are one shape.** Put the gradient fill and the stroke on the same element (`fill` + `stroke` on one `rect`/`path`), or reuse the exact same geometry and corner radius for both. A capsule (silo, tank, pill) has `rx = w/2` on the fill too: a square-cornered fill under a rounded outline shows green corners sticking out.
+- **Parts that touch share their coordinates.** Compute joins from variables: a roof's base is `body_top` and spans exactly `body_x … body_x + body_w`; a chimney stands on the roof line, a tank on the ground line. No outline crosses into a neighbouring part's fill unless the drawing means it (a pipe going *into* a wall: draw it behind, back-to-front order).
+- **Strokes meet, they don't almost meet.** Joined lines end on the same point (shared variables) with round or miter joins; no 2–5 px gaps, no double lines where two shapes share an edge (draw the shared edge once).
+- **Objects don't touch by accident.** Keep ≥ 16 px between things that aren't connected (a smoke puff and a label bubble, a bubble and a building, an arrow tip and a word). If two things must touch, make it deliberate: they overlap clearly or connect with a line.
+- **Text decorations are measured, not placed.** A strike-through or underline spans the measured text width (`text_w()` in `tsvg_helpers.py`; in HyperFrames use CSS `text-decoration` instead of a drawn line), sits at the text's optical middle (strike: the x-height centre) and uses the text's own colour or the accent at the same thickness ratio (~0.07 × font size).
+- **Inline rows are laid out, not guessed.** "Old → New" style rows: measure each piece, place them left to right with a gap ≥ 0.4 × font size on both sides of the arrow, then centre the whole row as one group. HyperFrames: a flex row with `gap`, never absolute positions per word.
+- **Labels inside a box keep padding** ≥ 24 px from its border (and ≥ 0.6 × font size). A title that sits on the border line on purpose gets a knock-out: a ground-coloured rect behind the text so the line doesn't run through it.
+- **Re-check after every scale change.** Joins that look fine at 100% can open or overlap at camera scale 1.6: check zoom crops (`qa.md` joint check).
+
 ## 2D flat (AWS)
 - **Box:** 100×100, front view, centred, ~10 px margin.
 - **Line:** ink `#232F3E`, 2.5 px on screen whatever the scale (`vector-effect: non-scaling-stroke`), round joins and caps.

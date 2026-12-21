@@ -148,6 +148,32 @@ def glyph_tsvg(name, cx, cy, size, grad=None, ink="#293B4B", sw=2.5, fill="#FFFF
     inner = el("group", kids, scale=round(k, 4))
     return el("group", [inner], x=round(cx - size / 2, 1), y=round(cy - size / 2, 1), **group_attrs)
 
+# ---------------------------------------------------------------- text measuring (rows, strike-throughs, padding)
+_FONTS = {}
+def text_w(s, size, weight=400, font="fonts/Montserrat.ttf"):
+    """Rendered width in px of `s` with the film's font file (variable fonts get the weight axis)."""
+    from PIL import ImageFont
+    k = (font, size, weight)
+    if k not in _FONTS:
+        f = ImageFont.truetype(font, size)
+        try: f.set_variation_by_axes([weight])
+        except Exception: pass
+        _FONTS[k] = f
+    return _FONTS[k].getlength(s)
+
+def row(items, cx, gap):
+    """Lay pieces out left to right, centred on cx. items = [(width, make(x_left)), ...]; returns the XML list."""
+    total = sum(w for w, _ in items) + gap * (len(items) - 1); x = cx - total / 2; out = []
+    for w, make in items:
+        out.append(make(x)); x += w + gap
+    return out
+
+def strike(x_left, yc, s, size, weight=400, color="#293B4B", font="fonts/Montserrat.ttf", **a):
+    """A strike-through line exactly as wide as the text `s` drawn left-aligned at x_left, centred on yc."""
+    w = text_w(s, size, weight, font)
+    return el("line", x1=round(x_left, 1), y1=round(yc + size * 0.02, 1), x2=round(x_left + w, 1), y2=round(yc + size * 0.02, 1),
+              stroke=color, sw=round(size * 0.07, 1), **a)
+
 # ---------------------------------------------------------------- org logo, top-right corner
 LOGO_W, LOGO_RATIO = 220, 3.387          # Oizom horizontal logo: 11520x3401
 def corner_logo(until, on_light="assets/logo/oizom-horizontal-on-light.png",
