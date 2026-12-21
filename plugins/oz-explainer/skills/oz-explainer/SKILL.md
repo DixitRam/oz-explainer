@@ -26,7 +26,7 @@ The style files, recipes and examples in `references/` are **a grammar and a rec
 
 ## Organisation theme
 
-**Oizom films use `themes/oizom/THEME.md`** (from the official brand guidelines): Montserrat, deep blue `#293B4B` ink on bright gray `#EBECEE`, Oizom green `#48B549` as the accent, the real logos and product photos in `themes/oizom/`, and a table that maps every style's palette onto the brand. Read it at stage 3 (direction) and copy the assets you use into the project. The theme sets identity; the style still sets the grammar, and your `IDEA` is still yours. Another organisation: add `themes/<org>/THEME.md` the same way.
+**Oizom films use `themes/oizom/THEME.md`** (from the official brand guidelines): Montserrat, deep blue `#293B4B` ink on bright gray `#EBECEE`, Oizom green `#48B549` as the accent, the real logos and product photos in `themes/oizom/`, **the Oizom logo in the top-right corner of every film** (until the end card), and a table that maps every style's palette onto the brand. Read it at stage 3 (direction) and copy the assets you use into the project. The theme sets identity; the style still sets the grammar, and your `IDEA` is still yours. Another organisation: add `themes/<org>/THEME.md` the same way.
 
 ## Hard rules
 

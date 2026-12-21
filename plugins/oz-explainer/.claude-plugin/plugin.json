@@ -1,6 +1,6 @@
 {
   "name": "oz-video",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "(Beta) OZ-Explainer: turn a department's own material (docs, reports, code, data, photos) into a narrated 1920x1080 explainer video that replaces a slide deck. Picks the style per topic, gets the storyboard approved, builds and checks the film.",
   "author": {
     "name": "DixitRam"

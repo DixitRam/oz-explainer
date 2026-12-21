@@ -37,7 +37,13 @@ Ready gradient pairs (top → bottom), in this order of use: green `#48B549→#9
 | `oizom-mark.png` | the green circle with the air swirl, alone |
 
 Rules from the guidelines: horizontal logo in corners, square or horizontal when centred; clear space of one "O" on all sides; the only solid grounds allowed behind it are **bright gray #EBECEE** and **deep blue #293B4B**; never stretch, skew, recolour, rotate, add effects or rearrange it; on photos, black logo only over light areas and white only over dark ones.
-In a film: the logo appears **once at the end** (and optionally small in a corner of the opening frame), never as a watermark on every shot. Animate the wrapper only (fade, small scale-in), never the logo's parts.
+**In every film: the Oizom logo sits in the top-right corner**, as in the brand's presentation layout.
+- **Which file:** `oizom-horizontal-on-light.png` on light grounds; `oizom-horizontal-on-dark.png` while the ground is dark (deep blue, dark photos). Copy both into `assets/logo/`.
+- **Where and how big:** 220 px wide (65 px tall), right edge 96 px and top edge 54 px from the frame (inside the action-safe box). Full opacity, no effects, never recoloured or animated except a 0.4 s fade-in at the start.
+- **When:** from the first frame until the end card begins; the end card shows the big logo instead, so the corner one goes away there.
+- **Keep the corner clear:** no content, labels or camera framing in x > 1560, y < 150 at any moment; check it on every snapshot.
+- **TSVG:** `la, lo = corner_logo(until=<end card start>, dark=[(a, b), ...])` from `tsvg_helpers.py`; pass `extra_assets=la` to `document()` and add `lo` to the overlay.
+- **HyperFrames:** in the root `index.html`, above every scene host: `<img id="corner-logo" class="clip" src="assets/logo/oizom-horizontal-on-light.png" data-start="0" data-duration="<end card start>" style="position:absolute; right:96px; top:54px; width:220px; z-index:50">` (a second one with the on-dark file, timed to the dark stretches, when the ground goes dark).
 
 ## Products (`products/`, real photos with transparency, from the guidelines)
 `polludrone.png` (the same housing is shown for Odosense and Dustroid in the guidelines), `weathercom.png`, `aqbot.png`, `envizom-dashboard.png` (Envizom on a monitor).

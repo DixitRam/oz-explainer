@@ -148,9 +148,26 @@ def glyph_tsvg(name, cx, cy, size, grad=None, ink="#293B4B", sw=2.5, fill="#FFFF
     inner = el("group", kids, scale=round(k, 4))
     return el("group", [inner], x=round(cx - size / 2, 1), y=round(cy - size / 2, 1), **group_attrs)
 
+# ---------------------------------------------------------------- org logo, top-right corner
+LOGO_W, LOGO_RATIO = 220, 3.387          # Oizom horizontal logo: 11520x3401
+def corner_logo(until, on_light="assets/logo/oizom-horizontal-on-light.png",
+                on_dark="assets/logo/oizom-horizontal-on-dark.png", dark=(), w=LOGO_W, right=96, top=54):
+    """(assets_xml, overlay_xml) for the org logo in the top-right corner from t=0 until `until` (the end
+    card's start; the end card shows the big logo itself). `dark` = [(start, end), ...] video-time ranges
+    with dark grounds: the white version shows there. Pass assets_xml to document(extra_assets=...) and
+    put overlay_xml in the overlay. Keep the corner (x > 1560, y < 150) free of content in every layout."""
+    h = round(w / LOGO_RATIO, 1); x = 1920 - right - w
+    dk = "||".join(f"(t>={a:.2f}&&t<{b:.2f})" for a, b in dark) or "false"
+    assets = f'<asset id="logo_l" src="{on_light}"/>' + (f'<asset id="logo_d" src="{on_dark}"/>' if dark else "")
+    ov = el("image", src="logo_l", x=x, y=top, w=w, h=h, fit="contain", when=f"=t<{until:.2f}&&!({dk})")
+    if dark:
+        ov += el("image", src="logo_d", x=x, y=top, w=w, h=h, fit="contain", when=f"=t<{until:.2f}&&({dk})")
+    return assets, ov
+
 # ---------------------------------------------------------------- the document
 def document(title, scenes_xml, overlay_xml="", font="Montserrat", font_src="fonts/Montserrat.ttf",
-             audio_src="assets/narration.m4a", bg="#EBECEE", fg="#293B4B", accent="#48B549", extra_defs=""):
+             audio_src="assets/narration.m4a", bg="#EBECEE", fg="#293B4B", accent="#48B549", extra_defs="",
+             extra_assets=""):
     """A complete TSVG document: one 1920x1080 layout, our narration as one voice-bus track from t=0,
     eases + gradients + clips in <defs>, captions in <overlay>. Pass the result to finalize()."""
     esc = title.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
@@ -164,7 +181,7 @@ def document(title, scenes_xml, overlay_xml="", font="Montserrat", font_src="fon
 {chr(10).join(DEFS)}
 {extra_defs}
   </defs>
-  <assets><font family="{font}" src="{font_src}"/><asset id="vo" src="{audio_src}"/></assets>
+  <assets><font family="{font}" src="{font_src}"/><asset id="vo" src="{audio_src}"/>{extra_assets}</assets>
   <music src="vo" bus="voice" loop="0" vol="1"/>
   <timeline in="none">
 {scenes_xml}
