@@ -60,6 +60,8 @@ Work in this order. Each stage has a reference file; read it when you reach that
 
 Estimate times in the storyboard at 2.6 words/s plus the pauses (formula in `story-and-script.md`). Voicing is cheap (~2 min); if the user is slow to approve, you may voice early and re-voice changed lines after.
 
+**Style chosen by the user.** If the request fixes a style (the plugin's commands `auto`, `2d-flat`, `vox`, `mixed-media`, `cartoon`, `isometric`, or words like "make it Vox"), use that style for every beat and skip the director's choice; add a guest style only where a beat can't work without it, and note it in `SPEC.md`. `auto` (or no style named) = the director picks per beat. A fixed style never fixes the IDEA, layout or camera.
+
 **Engine: ask first, in one question.** "Who will watch this?"
 - **Inside the organisation → TSVG** (default): delivered as **one HTML file** (2–5 MB) with everything embedded (player, film, Kokoro narration, fonts). Colleagues double-click it and it plays in the browser with chapters, captions and speed; no server, no install, nothing downloaded.
 - **Outside the organisation** (customers, partners, public, events) **→ HyperFrames MP4**: one universal video file for any platform or player.

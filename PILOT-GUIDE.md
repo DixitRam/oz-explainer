@@ -13,6 +13,9 @@ Turn your own material (a manual, report, deck, doc, data) into a 60–90 s narr
 
 `setup.sh` checks Node, ffmpeg, HyperFrames, the TSVG CLI and Chrome, and creates the voice environment. TSVG films also need the TSVG plugin for Claude Code (ask the skill owner).
 
+## Commands
+`/oz-video:auto <request>` lets the skill pick the style per topic and beat (it may mix styles). Fix a style with `/oz-video:2d-flat`, `/oz-video:vox`, `/oz-video:mixed-media`, `/oz-video:cartoon` or `/oz-video:isometric`, e.g. `/oz-video:vox PM2.5 limits, India vs WHO, for the sales team. Source: standards.pdf`.
+
 ## How to ask
 > Make a 60–90 second explainer for **[audience]** about **[topic]**. Source: **[attach or path to the document]**. It's for **our own team** / **customers**.
 

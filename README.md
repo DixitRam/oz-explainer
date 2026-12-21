@@ -8,6 +8,9 @@ A Claude Code plugin marketplace with one skill, **oz-explainer**: turn a depart
 - Internal audience → one self-contained **.html** (TSVG, plays by double-clicking). Outside → **HyperFrames MP4**, or a project **.zip** in claude.ai.
 - Oizom brand theme (Montserrat, colours, logos, product photos) in `themes/oizom/`.
 
+## Commands
+`/oz-video:auto <request>` lets the skill pick the style per topic and beat (it may mix styles). Fix a style with `/oz-video:2d-flat`, `/oz-video:vox`, `/oz-video:mixed-media`, `/oz-video:cartoon` or `/oz-video:isometric`, e.g. `/oz-video:vox PM2.5 limits, India vs WHO, for the sales team. Source: standards.pdf`.
+
 ## Install (Claude Code)
 ```
 /plugin marketplace add DixitRam/oz-explainer
