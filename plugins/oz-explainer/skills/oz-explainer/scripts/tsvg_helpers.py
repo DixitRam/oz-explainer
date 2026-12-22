@@ -73,6 +73,59 @@ class Pr:
                 acc = f"(T<{f3(t)}?{f3(before)}:{acc})"
         return "=" + acc
 
+class Live(Pr):
+    """A Pr that never stands still: its tweens plus ambient motion layered on top, so a held frame keeps
+    breathing (the AWS films move in ~75-90% of frames; a hold is never a freeze).
+
+        y   = Live(Pr(400).ft(t, 0.6, 440, 400, "expo.out")).osc(4, 3.2, t0=t + 0.6)   # bob 4 px, 3.2 s period
+        cam = Live(Pr(1.0).to(t1, 1.2, 1.4, "power3.inOut")).drift(0.01, t1 + 1.2, t2)  # slow push during a hold
+        rot = Live(0).wobble(1.5, 0.6, t0=t)                                              # organic sway, 1.5 deg
+    Amplitudes small: 2-6 px, 1-3 deg, 1-3% scale. Terms ease in and out over `soft` seconds inside [t0, t1)."""
+    def __init__(self, base=0, shift=0.0):
+        inner = base if isinstance(base, Pr) else Pr(base, shift)
+        super().__init__(inner.base, inner.shift)
+        self.inner, self.terms = inner, []
+    def ft(self, *a, **k): self.inner.ft(*a, **k); return self
+    def to(self, *a, **k): self.inner.to(*a, **k); return self
+    def set(self, *a, **k): self.inner.set(*a, **k); return self
+    @staticmethod
+    def _env(t0, t1, soft):
+        return f"clamp((T-{f3(t0)})/{f3(soft)},0,1)*clamp(({f3(t1)}-T)/{f3(soft)},0,1)"
+    def osc(self, amp, period, t0=0, t1=1e5, phase=0, soft=0.5):
+        """Sine sway: bobbing, breathing scale, a fill bar that pulses, a needle that trembles."""
+        self.terms.append(f"{f3(amp)}*sin(2*PI*(T-{f3(t0)})/{f3(period)}+{f3(phase)})*{self._env(t0, t1, soft)}"); return self
+    def wobble(self, amp, freq=0.5, t0=0, t1=1e5, seed=0, soft=0.5):
+        """Smooth noise in [-amp, amp]: less mechanical than osc (particles, sparkles, hand-held feel)."""
+        self.terms.append(f"{f3(amp)}*(noise((T-{f3(t0)})*{f3(freq)}+{f3(seed)})*2-1)*{self._env(t0, t1, soft)}"); return self
+    def drift(self, rate, t0, t1, release=0.6):
+        """Linear creep of `rate` units per second between t0 and t1 (camera push/pan during a hold). The creep
+        is handed back over `release` s after t1, so the next tween lands exactly where you aimed it; start that
+        tween at t1. release=None keeps the creep for good."""
+        k = f"{f3(rate)}*(clamp(T,{f3(t0)},{f3(t1)})-{f3(t0)})"
+        if release:
+            k += f"*(1-clamp((T-{f3(t1)})/{f3(release)},0,1))"
+        self.terms.append(k); return self
+    def e(self):
+        return "=(" + self.inner.e().lstrip("=") + ")" + "".join(f"+({x})" for x in self.terms)
+
+def expr(v):
+    """The bare expression body (no leading '=') of a number or a Pr, for composing: f"={expr(a)}*2+{expr(b)}"."""
+    if not isinstance(v, Pr):
+        return f3(v)
+    e = v.e()
+    return e[1:] if isinstance(e, str) and e.startswith("=") else str(e)
+
+def camera(cs, cx, cy, anchor=(960, 470)):
+    """Attributes for the camera <group> holding the world: the world point (cx, cy) sits at `anchor` on screen
+    at scale cs (each a number or Pr/Live). Same anchor as Layout.hold, so holds and the camera agree.
+        el("group", world, **camera(CS, CX, CY))"""
+    s, x, y = expr(cs), expr(cx), expr(cy)
+    return dict(x=f"={f3(anchor[0])}-({s})*({x})", y=f"={f3(anchor[1])}-({s})*({y})", scale=f"={s}")
+
+def flow(t0, speed=60, on=10, gap=8, t1=1e5):
+    """Marching dashes that run while a connection is alive (pass as dash=): data is always flowing."""
+    return dash_phase(f"(clamp(T,{f3(t0)},{f3(t1)})*{f3(speed)})", on, gap)
+
 def reveal(t, d=0.5, ease="power2.out"):
     """Opacity 0 -> 1 at scene time t (hidden before: no immediate-render trap in TSVG)."""
     return Pr(0).ft(t, d, 0, 1, ease)
@@ -88,9 +141,11 @@ def el(tag, kids=None, **a):
     attrs = "".join(f" {k.replace('__', '.').replace('_', '-')}={quoteattr(str(_V(v)))}" for k, v in a.items() if v is not None)
     return f"<{tag}{attrs}>" + "".join(kids) + f"</{tag}>" if kids else f"<{tag}{attrs}/>"
 
-def text(x, yc, s, size, weight=400, fill="#293B4B", align="left", **a):
-    """Text centred vertically on yc. A literal leading '=' is escaped."""
-    if isinstance(s, str) and s.startswith("="): s = "\\" + s
+def text(x, yc, s, size, weight=400, fill="#293B4B", align="left", live=False, **a):
+    """Text centred vertically on yc. x and yc are positional and may be Pr/Live (slide a label in by passing
+    the Pr there, not as x=...). A leading '=' is shown literally unless live=True, which makes s an expression
+    (count-ups: text(x, y, "=str(round(lerp(0,232,clamp((T-3)/0.8,0,1))))", 64, live=True))."""
+    if isinstance(s, str) and s.startswith("=") and not live: s = "\\" + s
     return el("text", x=x, y=yc, text=s, size=size, weight=weight, fill=fill, align=align, **a)
 
 DEFS = []
@@ -111,14 +166,19 @@ def dash_phase(off, on, gap):
     P = on + gap; f = f"(({off})%{P})"
     return f"={f}<{on}?(str({on}-{f})+' {gap} '+str({f})+' 0'):('0 '+str({P}-{f})+' {on} '+str({f}-{on}))"
 
-def captions_overlay(groups, y=956, size=38, fill="#293B4B", halo="#EBECEE", weight=500, fade=0.1):
-    """Caption groups from scripts/captions.py ([{text,start,end}], video time) as <overlay> texts."""
+def captions_overlay(groups, y=956, size=38, fill="#293B4B", halo="#EBECEE", weight=500, fade=0.1,
+                     dark=(), dark_fill="#FFFFFF", dark_halo="#293B4B"):
+    """Caption groups from scripts/captions.py ([{text,start,end}], video time) as <overlay> texts.
+    dark = [(start, end), ...] video-time ranges on a dark ground (end card, dark shots): captions that start
+    there are drawn in dark_fill with a dark_halo."""
     out = []
     for g in groups:
         st, en = g["start"], g["end"]
+        on_dark = any(a <= st < b for a, b in dark)
         op = (f"=t<{st:.2f}?0:(t<{st + fade:.2f}?(t-{st:.2f})/{fade}:(t<{en - fade:.2f}?1:(t<{en:.2f}?1-(t-{en - fade:.2f})/{fade}:0)))")
-        out.append(el("text", x=960, y=y, text=g["text"], size=size, weight=weight, fill=fill, align="center",
-                      shadow=f"0 0 10 {halo}", opacity=op, when=f"=t>={st:.2f}&&t<{en:.2f}"))
+        out.append(el("text", x=960, y=y, text=g["text"], size=size, weight=weight,
+                      fill=dark_fill if on_dark else fill, align="center",
+                      shadow=f"0 0 10 {dark_halo if on_dark else halo}", opacity=op, when=f"=t>={st:.2f}&&t<{en:.2f}"))
     return "\n".join(out)
 
 # ---------------------------------------------------------------- 2D-flat glyphs as TSVG
@@ -185,7 +245,8 @@ class Layout:
         L.add("panel", 3600, 1700, 760, 820, parent="window", pad=0)     # must sit inside window
         L.add("sticker", x, y, tw("TVSO26ACCESS", 28, 600) + 48, 56, parent="box", pad=8)
         L.add("input", ...); L.add("button", ..., gap_ok=())             # siblings keep >= 16 px apart
-        L.hold("s4", cx, cy, scale, show=["panel"])    # camera at rest: (cx, cy) world point at screen
+        L.add("chart", ..., when=(12.0, 31.5))         # on screen only in beats 3-4
+        L.hold("s4", cx, cy, scale, show=["panel"], t=27.0)   # camera at rest: (cx, cy) world point at screen
                                                        # (960, 470), like CAMX/CAMY in the examples
         for msg in L.check(): print(msg)                 # an empty list means clean
 
@@ -200,15 +261,35 @@ class Layout:
     def __init__(self, min_gap=16, anchor=(960, 470)):
         self.b, self.holds, self.min_gap, self.anchor = {}, [], min_gap, anchor
 
-    def add(self, name, x, y, w, h, parent=None, pad=0, gap_ok=()):
+    def add(self, name, x, y, w, h, parent=None, pad=0, gap_ok=(), when=None):
         """Box at (x, y) size w×h in world px. parent: must contain it with `pad` px to spare.
-        gap_ok: names of siblings it may touch or overlap on purpose (a badge on a card's corner)."""
-        self.b[name] = dict(r=(x, y, x + w, y + h), parent=parent, pad=pad, ok=set(gap_ok))
+        gap_ok: names of siblings it may touch or overlap on purpose (a badge on a card's corner, a chip riding
+                on its column, a ruler's own tick labels, a plate resting on a bar). Boxes are single rects:
+                split an L-shaped thing (a ruler plus its labels) into several boxes.
+        when: (t_in, t_out) video seconds it is on screen; None = the whole film (or its parent's span).
+        Boxes whose spans never meet are never compared, so beat-by-beat films need no workarounds."""
+        self.b[name] = dict(r=(x, y, x + w, y + h), parent=parent, pad=pad, ok=set(gap_ok), when=when)
         return name
 
-    def hold(self, label, cx, cy, scale, show=(), hidden=()):
-        """A camera rest. hidden: recorded boxes not visible at this hold (faded out, not built yet)."""
-        self.holds.append((label, cx, cy, scale, list(show), set(hidden)))
+    def hold(self, label, cx, cy, scale, show=(), hidden=(), t=None):
+        """A camera rest at video time t (boxes not on screen at t are skipped). hidden: boxes (with
+        everything inside them) not visible at this hold even though their span says so."""
+        self.holds.append((label, cx, cy, scale, list(show), set(hidden), t))
+
+    def _span(self, n):
+        while n:
+            v = self.b[n]
+            if v["when"]:
+                return v["when"]
+            n = v["parent"]
+        return (float("-inf"), float("inf"))
+
+    def _hidden(self, n, hidden):
+        while n:
+            if n in hidden:
+                return True
+            n = self.b[n]["parent"]
+        return False
 
     def _kids(self, n):
         out = [n]
@@ -232,6 +313,9 @@ class Layout:
                 A, C = B[a], B[c]
                 if A["parent"] != C["parent"] or c in A["ok"] or a in C["ok"]:
                     continue
+                (s0, s1), (u0, u1) = self._span(a), self._span(c)
+                if s1 <= u0 or u1 <= s0:                     # never on screen together
+                    continue
                 (ax0, ay0, ax1, ay1), (cx0, cy0, cx1, cy1) = A["r"], C["r"]
                 gx, gy = max(cx0 - ax1, ax0 - cx1), max(cy0 - ay1, ay0 - cy1)
                 gap = max(gx, gy)
@@ -239,7 +323,7 @@ class Layout:
                     msgs.append(f"{'overlap' if gap < 0 else 'too close'}: {a} and {c} ({gap:.0f} px, need {self.min_gap})")
         ax, ay = self.anchor
         S, L = self.SAFE, self.LOGO
-        for label, cx, cy, s, show, hidden in self.holds:        # camera holds
+        for label, cx, cy, s, show, hidden, t in self.holds:     # camera holds
             must = {k for n in show for k in self._kids(n)}
             up = set()                                           # ancestors of what is shown: a zoom may crop them
             for n in show:
@@ -247,8 +331,12 @@ class Layout:
                 while p:
                     up.add(p); p = B[p]["parent"]
             for n, v in B.items():
-                if n in hidden or v["parent"] in hidden or n in up:
+                if self._hidden(n, hidden) or n in up:
                     continue
+                if t is not None:
+                    s0, s1 = self._span(n)
+                    if not s0 <= t < s1:
+                        continue
                 x0, y0, x1, y1 = v["r"]
                 X0, Y0, X1, Y1 = ax + s * (x0 - cx), ay + s * (y0 - cy), ax + s * (x1 - cx), ay + s * (y1 - cy)
                 off = X1 <= 0 or X0 >= 1920 or Y1 <= 0 or Y0 >= 1080
@@ -281,9 +369,11 @@ def corner_logo(until, on_light="assets/logo/oizom-horizontal-on-light.png",
 # ---------------------------------------------------------------- the document
 def document(title, scenes_xml, overlay_xml="", font="Montserrat", font_src="fonts/Montserrat.ttf",
              audio_src="assets/narration.m4a", bg="#EBECEE", fg="#293B4B", accent="#48B549", extra_defs="",
-             extra_assets=""):
+             extra_assets="", backdrop_xml=""):
     """A complete TSVG document: one 1920x1080 layout, our narration as one voice-bus track from t=0,
-    eases + gradients + clips in <defs>, captions in <overlay>. Pass the result to finalize()."""
+    eases + gradients + clips in <defs>, captions in <overlay>. Pass the result to finalize().
+    backdrop_xml: a whole-film camera world (drawn under every scene, timed in video time); the scenes can then
+    be empty chapter shells timed from starts.tsv."""
     esc = title.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <tsvg version="0.3" title="{esc}" font="{font}">
@@ -297,6 +387,7 @@ def document(title, scenes_xml, overlay_xml="", font="Montserrat", font_src="fon
   </defs>
   <assets><font family="{font}" src="{font_src}"/><asset id="vo" src="{audio_src}"/>{extra_assets}</assets>
   <music src="vo" bus="voice" loop="0" vol="1"/>
+{f"<backdrop>{chr(10)}{backdrop_xml}{chr(10)}</backdrop>" if backdrop_xml else ""}
   <timeline in="none">
 {scenes_xml}
   </timeline>

@@ -12,6 +12,18 @@
 - Type: Inter. Labels = **small grey kicker over a larger regular-weight name** ("One station / Monitor"). Numbers 700–800 tabular. No bold sentences.
 - Meaning colours only on what they classify.
 
+## Real feel (what our first films missed)
+- **A world, not a chart.** AWS draws things with volume (cylinders rising from discs, cubes, a cloud, a shield, a city of line art) on a faint background world (topographic lines, a grid, a skyline). Put the mechanism *on objects* (the sensor, the street, the air, the device) and use a chart for one beat at most. A film that is mostly axes and bars reads as a dashboard.
+- **Always alive:** follow `motion.md` §A frame that is alive. In this style that means: dashes flow on every live connection, the hero breathes or its ring pulses while it's spoken about, sparkles twinkle round the active icon, the camera never fully stops, and things grow out of discs and points instead of fading in.
+
+### Moves seen frame by frame (ideas, not a checklist; AWS first)
+- **Shrink to a dot, grow the next idea from it** (AWS RDS 0:40): the world collapses to one object, then to a dot. The dot stretches into a dashed line, the line tips into a bar, the bar opens into the next panel. One scene ends and the next starts without a cut or a fade.
+- **Carry and become** (Semtech): the hero shrinks and travels to where it belongs, the next object slides in under it, and the dot becomes part of it (a radio node that starts emitting rings).
+- **Flow through the device** (Climeworks; closest to Oizom): during a hold, particles keep streaming in on one side and out on the other, and the fan turns. Air through a sensor, readings through a gateway.
+- **A screen that never sits still** (Google Cloud Spanner): a held monitor or phone keeps sliding its panels.
+- **Pan away while the next arrives** (Visa): the old scene slides off one edge as the new objects drop in from the other, in the same second.
+- **Eclipse morph** (Mastercard): a flat disc slides across a round object and becomes the next shape (globe → logo).
+
 ## Signature devices
 | Device | Use it for | Ref |
 |---|---|---|

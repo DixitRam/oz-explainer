@@ -6,6 +6,7 @@ context → problem → main idea → how it works → impact → limitations �
 A strong 60 s internal explainer usually uses five: **hook (a surprising contrast) → what's involved → how it works (2–3 steps) → the twist / rule → takeaway.**
 
 Example (AQI, 61 s): "Your phone says 149, but no sensor measured 149" (hook) → 8 pollutants, averaged (what's involved) → one pollutant's reading → band → sub-index, then two more (how) → it isn't the average, it's the highest (twist) → category + "AQI is your worst pollutant, not your average air" (takeaway).
+(The AQI examples in these references show the *form*. If your topic is the AQI too, find your own hook, numbers and takeaway wording.)
 
 ## Find the film's form
 Same subject, different films. Pick the form that fits the idea, not "title → bullets → logo":

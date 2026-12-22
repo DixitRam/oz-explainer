@@ -15,13 +15,29 @@ Ranked by how often the studied films used them. Use these instead of cuts.
 | **Pull-out reveal** | open close on a detail, pull out to show context | AWS Aurora opening | 1.5–2 s, power2.out |
 | **Diagonal wipe / slide-in paper** | Vox only: a hard but designed change of ground | Vox | 0.35–0.5 s |
 
+## A frame that is alive (AWS, studied frame by frame)
+Measured on 13 films at 30 fps, caption band left out. The ones that feel alive (5 AWS, Visa, Mastercard, Google Cloud, Semtech, ServiceNow, Climeworks) are still for only **1–13% of the film** and never freeze longer than **2.5 s** mid-film. The ones that read as slideshows (Okta 36% still, Siemens 22%, and our own faded-label test at 37%) fail those numbers. The look alone doesn't decide it: Okta looked like a perfect match in stills. What the AWS frames show, 0.2 s apart:
+- **Aurora 0:07–0:09:** a database cylinder is "held", yet the dashes inside its roads stream, the ring under it breathes and the light above it ripples. Then the roads *retract* into stubs and the light lifts off with a liquid edge: the exit is the entrance reversed, no fade.
+- **Aurora 0:30–0:32:** cylinders *rise out of flat discs*, corner brackets open round each, multicolour data dashes pour into them non-stop, and the camera keeps creeping.
+- **Aurora 0:39–0:41:** a slider's fill keeps rising and falling (a live value) while the previous scene leaves through an iris.
+- **Security Hub 0:15–0:17:** the old picture slides off the bottom, dotted lines draw down, a cloud slides in and grows, a dot grows spokes into the hub icon, "AWS" then "Security Hub" write in, and tiny x/o/dot sparkles twinkle round the icon the whole time.
+- **VPC Lattice 0:22–0:24:** three things at once: a cursor ticks checkboxes one by one, cubes slide out of a block, dashed lines extend and stream.
+
+Rules that follow:
+1. **Three layers at every moment:** the *action* (what the narration says), its *consequence* (lines flow, a counter runs, particles, the next part assembling) and *ambient* life (camera drift, breathing, flow). A hold stops the action layer, never all three.
+2. **Entrances are built, not faded:** grow from a point or a flat disc, draw a line on, extend along a path, slide in from off-frame or out of the thing that makes it, write a word in. A plain fade-in is only for small secondary labels.
+3. **Exits are the entrance reversed or a hand-off:** retract into the source, slide out, iris, shrink to a dot, get carried away. Fade-out is for dimming only.
+4. **Overlap:** the next element starts while the last one settles (0.1–0.3 s stagger). Don't wait for a move to finish unless the narration pauses.
+5. **Ambient motion means something:** data flowing on a live connection (`flow()`), a live value breathing (a fill or needle with `Live(...).osc`), a device that is on (LED pulse, ring breathing), sparkles round the active hero, the camera drifting 1–3% in scale or 10–30 px across a hold (`Live(...).drift`). Small amplitudes (2–6 px, 1–3°). Text itself never wobbles.
+6. **Measure it:** `scripts/motion_check.py` on the rendered film. The bar: ≥ 65% of frames moving, ≤ 12% of the film still, no freeze over 2.5 s (the end card may hold 5 s). It lists every freeze with its time. A short deliberate beat (a key number landing, 1–2 s) is fine; a film made of them isn't.
+
 ## Timing numbers that worked
 - Entrances: **expo.out 0.5–0.7 s** (objects), 0.3–0.4 s (labels). Stagger a row **0.07–0.25 s** per item (faster when narration is quick).
 - Hero emphasis: **back.out(1.6–2)** pop, or scale 1 → 1.18 → 1 over 0.45 s.
 - Needles, gauges, springs: **elastic.out(1, 0.5) 0.8 s**.
 - Exits: 0.25–0.35 s, power2.in. Things leave faster than they arrive.
 - Dim what isn't spoken about: opacity 0.25–0.35 over 0.3 s (don't remove it if it comes back).
-- Holds: let a key number sit **≥ 1.2 s** after it lands before anything else moves near it.
+- Holds: let a key number sit **≥ 1.2 s** after it lands before anything else moves *near it* (ambient life elsewhere and a slow camera drift keep going).
 - Line draw-on: stroke-dashoffset 0.6–1.2 s, power2.inOut.
 - Count-ups / number rolls: ≤ 0.8 s; land the final value on the spoken number.
 - A camera never moves while the viewer must read; read, then move.
@@ -44,4 +60,4 @@ For internal teaching: **a new visual event every 1.5–3 s, a new idea every 6�
 - Key words in the takeaway can land word by word on their spoken times (0.15 s blur-in).
 
 ## Banned everywhere
-Slideshow (title + bullets per screen), text-only cards changing on cuts, random decorative motion, glows/lens flares, looping wiggles, typewriter effect on long text, transitions for their own sake, more than three flashes per second.
+Slideshow (title + bullets per screen), text-only cards changing on cuts, random decorative motion (ambient motion must mean something, see above), glows/lens flares, big looping wiggles, fade-in/hold/fade-out as the only kind of motion, typewriter effect on long text, transitions for their own sake, more than three flashes per second.

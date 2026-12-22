@@ -5,6 +5,8 @@ The film can only be as true as the fact sheet. Most bad explainers fail here, n
 ## Read everything first
 Read all material the user gives (docs, PDFs, slides, code, spreadsheets, screenshots, photos, reports). For code, read the actual files involved. For slides, the speaker notes too. Note what each fact came from (file + page/line).
 
+**No material given, or the primary document can't be fetched** (a "search the web" brief, a dead government link): use, in this order, the primary document → an official reproduction or press release from the same body (cite it as such: "CPCB 2014, as reproduced by …") → a reputable secondary source that cites the primary. Say in `FACTS.md` and the delivery note which level each fact rests on and what you could not open. Never fill a gap from memory; values you can't source (e.g. exact official hex colours) are listed as unverified, not invented.
+
 ## Write `FACTS.md`
 
 ```markdown
@@ -43,7 +45,7 @@ Ask about anything the film needs that the material doesn't settle:
 - **Procedures keep the source's order.** For steps, checklists and SOPs, write the steps in `FACTS.md` numbered exactly as the source orders them (with page refs) and keep that order in the script; condense steps, never reorder them. Safety "never" rules are facts too: list each one.
 - **Outdated screens in the source:** if the document says a screenshot or UI is old, from an earlier version, or "may differ", redraw it simplified from the text (don't show the stale image as current) and label it "simplified, may differ from your screen".
 - **Plan vs as-built**: if the material is a plan or proposal ("recommended", "we will", "phase 2"), check whether the code or newer docs show what was actually built; prefer the as-built fact, note both in `FACTS.md`, and ask when they conflict.
-- **Length** if not given (default 60–90 s; one idea per 6–10 s of narration).
+- **Length** if not given (default 60–90 s; one idea per 6–10 s of narration). Short requests (30–45 s) work the same way: 2.6 words/s gives ~80–115 words, 3–5 beats.
 
 Ask in **one batch**, numbered, short, with your proposed default for each ("I'll use 60 s unless you want longer"). Never ask what the material already answers. If nobody can answer, proceed with defaults and list the assumptions in the storyboard.
 

@@ -28,6 +28,9 @@ if multi:
             merged.append(words[i]); i += 1
     words = merged
 words = [w for w in words if fix.get(w["text"], w["text"]) != ""]
+# ASR often stretches a word before a long silence (the last word runs to the end of the audio):
+# cap every word at a plausible spoken length so its caption does not linger over the next shot
+words = [{**w, "end": min(w["end"], w["start"] + 0.3 + 0.09 * len(w["text"]))} for w in words]
 groups, cur = [], []
 for i, w in enumerate(words):
     t = fix.get(w["text"], w["text"]); cur.append({**w, "text": t})

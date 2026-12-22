@@ -15,12 +15,12 @@ $TSVG render film.tsvg -t 12 -o f.png   # one frame, to inspect a moment
 $TSVG pack film.tsvg --html film.html   # one self-contained page that plays offline
 $TSVG export film.tsvg -o renders/film.mp4   # MP4 only on request (or for verify_mp4.sh)
 ```
-If the `tsvg` plugin skill is installed, read its `SKILL.md` for the full element list; its spec is `spec/index.html` in the plugin root. Chrome not at its standard path: set `TSVG_CHROME=/path/to/chrome` (`scripts/setup.sh` prints the right line). The first run installs `playwright-core` into `~/.cache/tsvg` by itself.
+Element reference: the spec at `spec/index.html` in the TSVG CLI's plugin root (`~/.claude/plugins/cache/tsvg/tsvg/<version>/spec/index.html`); read it for elements and attributes, not the tsvg plugin's own video skills (their look is not this skill's). Chrome not at its standard path: set `TSVG_CHROME=/path/to/chrome` (`scripts/setup.sh` prints the right line). The first run installs `playwright-core` into `~/.cache/tsvg` by itself.
 
 ## The generator pattern (same as HyperFrames)
 Write one `gen.py` that holds palette, geometry, cues (`hf_helpers.Project(".").cue("word")` works unchanged) and writes `film.tsvg`. Fix things there and re-run. A 60 s film is ~500–600 lines. Worked example: `examples/aqi-2d-flat-tsvg/gen.py` (the AQI film, ported 1:1 from HyperFrames).
 
-**Start from `scripts/tsvg_helpers.py`**, not by copying the example: `Pr` (GSAP-style tweens → one TSVG expression, eases as `FNS`), `reveal()`, `el()`, `text()`, `lin()` gradients, `clip()`, `dash_phase()` (marching dashes), `captions_overlay()` (groups from `captions.py`), `glyph_tsvg()` (draws any `glyphs.py`-style drawing as TSVG, so drawings you make per `drawing.md` work in both engines), `document()` (the skeleton below, with the narration track) and `finalize()`. These are plumbing; layout, camera and look stay yours. **Register your layout in a `Layout`** as you place things (`L.add(name, x, y, w, h, parent=…, pad=…)` for every card, panel, label carrier and control; `L.hold(label, cx, cy, scale, show=[…], hidden=[…])` for every camera rest) and print `L.check()` at the end of the generator: it finds overflow, touching controls and holds that cut something at the edge or put it under the captions or the logo, before you render a frame.
+**Start from `scripts/tsvg_helpers.py`**, not by copying the example: `Pr` (GSAP-style tweens → one TSVG expression, eases as `FNS`), `reveal()`, `el()`, `text()`, `lin()` gradients, `clip()`, `dash_phase()` (marching dashes), `captions_overlay()` (groups from `captions.py`), `glyph_tsvg()` (draws any `glyphs.py`-style drawing as TSVG, so drawings you make per `drawing.md` work in both engines), `document()` (the skeleton below, with the narration track) and `finalize()`. `Live(...)` (`.osc()`, `.wobble()`, `.drift()`) and `flow()` add the ambient layer: a value that breathes, a camera that creeps through a hold, dashes that run on a live connection. These are plumbing; layout, camera and look stay yours. **Wrap each beat (and each card) in its own `<group>`** so `tsvg_lint.py` measures a label against its own card. **Register your layout in a `Layout`** as you place things (`L.add(name, x, y, w, h, parent=…, pad=…, when=(t_in, t_out))`; `when` keeps boxes of different beats from being compared for every card, panel, label carrier and control; `L.hold(label, cx, cy, scale, show=[…], hidden=[…], t=…)` for every camera rest) and print `L.check()` at the end of the generator: it finds overflow, touching controls and holds that cut something at the edge or put it under the captions or the logo, before you render a frame.
 
 Skeleton the generator writes:
 ```xml
@@ -70,3 +70,13 @@ node <skill>/scripts/tsvg_html_check.cjs renders/<name>.html renders/html-check 
 
 ## Known limits (vs HyperFrames)
 Proportional digits only, no real sub/superscript, round caps on lines, no dash offset, a short list of built-in eases. Approximate these as above. HyperFrames-only features (its registry blocks, `media-treatment` grades, HDR footage) have no TSVG equivalent: if a film depends on them, use HyperFrames.
+
+## Traps the pilot films hit
+- **A whole-film camera world** goes in `<backdrop>` (`document(..., backdrop_xml=world)`; `T` there is video time). Keep the `<scene>`s as empty chapter shells timed from `starts.tsv`. Place the world with `el("group", world, **camera(CS, CX, CY))`; its anchor (960, 470) is the same one `Layout.hold` uses.
+- **Composing expressions:** use `expr(p)` for the bare body of a number or `Pr`, never `p.e()[1:]` (a Pr with no tweens returns a bare number).
+- **Live text** (count-ups, a value that changes): `text(..., live=True)`. Without it a leading `=` is shown as literal text, and `tsvg check` only warns that the text runs off-frame.
+- **Drift then pan:** `Live(...).drift(rate, t0, t1)` hands the creep back after `t1`, so start the next camera tween at `t1` and it lands where you aimed.
+- **Zero-length strokes still paint their round caps:** a line or path at `draw=0`, or a stroked rect at `h=0`, shows a dot. Not-yet-grown and retracted lines, rulers and columns need `opacity` 0 (or `linecap="butt"`) while their length is ~0. It is invisible on a contact sheet; check full-size frames.
+- **Dimming a group** applies opacity to each child, so a dimmed cylinder shows its insides. Dim a flat copy, lay a ground-coloured veil over it, or dim the parts that don't overlap.
+- **Particles and streams** need no loop in Python: `el("circle", repeat=26, **{"as": "i"}, x="=lerp(... fract(T/2.6+rand(i)))", ...)` draws 26 with their own phase.
+

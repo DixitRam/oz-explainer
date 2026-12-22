@@ -12,6 +12,10 @@ middle of a camera move may legitimately cut things at the edge.
 
   python3 scripts/frame_lint.py qa/r1                 # every PNG in the folder
   python3 scripts/frame_lint.py qa/r1/t0024.5.png ... # some frames
+  --colour: also report colour use per frame (THEME.md §Roles): the share of coloured pixels that are
+           brand green, and how many hues besides the neutrals; flags green > 40% of the colour or > 3 hues.
+           Official scales (AQI colours), screenshots and photos are exempt: pass their screen boxes with
+           --ignore x0,y0,x1,y1 (repeatable), and judge them by eye
   options: --no-logo (film has no corner logo)  --caption-y 956  --caption-size 38
            --json report.json  --marks qa/r1/lint   (writes frames with red boxes)
 Exit code 1 if any frame has a finding.
@@ -105,12 +109,50 @@ def lint(path, logo=True, cap_y=956, cap_size=38):
     return found
 
 
+NEUTRAL_INKS = [(0x29, 0x3B, 0x4B), (0x34, 0x4B, 0x5E), (0x5C, 0x6F, 0x7E), (0x70, 0x80, 0x8F), (0x85, 0x92, 0x9E)]  # theme's blue-grey ink ramp
+
+
+def colour(path, logo=True, green_max=0.40, hues_max=3, ignore=()):
+    """Colour budget of one frame. Coloured = saturated pixels that are not the ground or the theme's
+    blue-grey inks; logo area and `ignore` boxes (official scales, screenshots, photos) left out."""
+    im = Image.open(path).convert("RGB")
+    W, H = im.size
+    rgb = np.asarray(im).astype(int)
+    hsv = np.asarray(im.convert("HSV")).astype(int)
+    h, sat, val = hsv[..., 0] * 360 / 255, hsv[..., 1], hsv[..., 2]
+    col = (sat > 70) & (val > 60)
+    col &= np.abs(rgb - ground_of(rgb.astype(np.uint8))).max(axis=2) > 30
+    for ink in NEUTRAL_INKS:
+        col &= np.abs(rgb - np.array(ink)).max(axis=2) > 18
+    if logo:
+        col[: int(150 * H / 1080), int(1560 * W / 1920):] = False
+    for x0, y0, x1, y1 in ignore:
+        col[int(y0 * H / 1080):int(y1 * H / 1080), int(x0 * W / 1920):int(x1 * W / 1920)] = False
+    n = int(col.sum())
+    if n < 0.002 * W * H:
+        return None, f"colour: almost none ({n} px)"
+    hh = h[col]
+    green = ((hh >= 95) & (hh <= 140)).mean()
+    bins = np.histogram(hh, bins=12, range=(0, 360))[0] / n
+    hues = int((bins > 0.06).sum())
+    msg = f"colour: {100 * n / (W * H):.1f}% of the frame coloured, green {100 * green:.0f}% of it, {hues} hue(s)"
+    bad = []
+    if green > green_max and n > 0.01 * W * H:      # a lone green tick on a neutral frame is fine
+        bad.append(f"green is {100 * green:.0f}% of the colour (brand green signs, it does not fill: THEME.md §Roles)")
+    if hues > hues_max:
+        bad.append(f"{hues} hues besides neutrals (budget {hues_max})")
+    return bad, msg
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--no-logo", action="store_true")
     ap.add_argument("--caption-y", type=float, default=956)
     ap.add_argument("--caption-size", type=float, default=38)
+    ap.add_argument("--colour", action="store_true")
+    ap.add_argument("--ignore", action="append", default=[], metavar="x0,y0,x1,y1",
+                    help="screen box (1920x1080 px) left out of the colour count: an official scale, a screenshot, a photo; repeatable")
     ap.add_argument("--json")
     ap.add_argument("--marks")
     o = ap.parse_args()
@@ -121,6 +163,10 @@ def main():
     report, bad = {}, 0
     for f in files:
         r = lint(f, not o.no_logo, o.caption_y, o.caption_size)
+        if o.colour and not (r and r[0]["kind"] == "skipped"):
+            cbad, msg = colour(f, not o.no_logo, ignore=[tuple(map(float, b.split(","))) for b in o.ignore])
+            print(f"{os.path.basename(f)}: {msg}")
+            r += [{"kind": "colour", "box": (0, 0, 0, 0), "msg": b} for b in (cbad or [])]
         report[os.path.basename(f)] = r
         if r and r[0]["kind"] == "skipped":
             print(f"{os.path.basename(f)}: {r[0]['msg']}")

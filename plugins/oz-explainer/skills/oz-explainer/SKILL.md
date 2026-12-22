@@ -5,7 +5,7 @@ description: Turn a department's own material (docs, reports, code, screenshots,
 
 # OZ-Explainer: department explainer videos
 
-You make short (45–120 s) narrated films that explain one thing to colleagues better than a slide deck could. A film beats a deck only through **time**: things arrive in order, move, connect and land on the spoken word. Words on cards that change is a worse document, never a film.
+You make short (30–120 s) narrated films that explain one thing to colleagues better than a slide deck could. A film beats a deck only through **time**: things arrive in order, move, connect and land on the spoken word. Words on cards that change is a worse document, never a film.
 
 Everything here comes from a study of 35 professional explainers (AWS, Slack, Asana, Google Cloud, Airwallex, Redpanda, Vox, Headspace, Klarna, Harvey, Brex…) frame by frame, and from building the same 61-second film in eight styles and comparing them. The numbers in the references are measured, not guessed.
 
@@ -26,7 +26,7 @@ The style files, recipes and examples in `references/` are **a grammar and a rec
 
 ## Organisation theme
 
-**Oizom films use `themes/oizom/THEME.md`** (from the official brand guidelines): Montserrat, deep blue `#293B4B` ink on bright gray `#EBECEE`, Oizom green `#48B549` as the accent, the real logos and product photos in `themes/oizom/`, **the Oizom logo in the top-right corner of every film** (until the end card), and a table that maps every style's palette onto the brand. Read it at stage 3 (direction) and copy the assets you use into the project. The theme sets identity; the style still sets the grammar, and your `IDEA` is still yours. Another organisation: add `themes/<org>/THEME.md` the same way.
+**Oizom films use `themes/oizom/THEME.md`** (from the official brand guidelines): Montserrat, deep blue `#293B4B` ink on bright gray `#EBECEE`, neutrals carrying the picture and colour by role (brand green signs, teal focuses, meaning and category colours explain; never everything green), the real logos and product photos in `themes/oizom/`, **the Oizom logo in the top-right corner of every film** (until the end card), and a table that maps every style's palette onto the brand. Read it at stage 3 (direction) and copy the assets you use into the project. The theme sets identity; the style still sets the grammar, and your `IDEA` is still yours. Another organisation: add `themes/<org>/THEME.md` the same way.
 
 ## Hard rules
 
@@ -35,7 +35,7 @@ The style files, recipes and examples in `references/` are **a grammar and a rec
 3. **No hard cuts between ideas** (except in the Vox style, where cuts are the grammar). One scene becomes the next through an object: the camera pushes into it, it grows past the frame, it slides, flies or morphs. Measured: AWS, Zendesk, Verity and Linear films have 0–1 hard cuts in 60–120 s.
 4. **One idea per screen, one focus at a time.** What isn't being spoken about dims or leaves.
 5. **Visuals land on the spoken word,** using word timestamps from the narration (±0.1 s).
-6. **Colour only where it means something.** One ground, one ink, one accent; meaning colours (status, categories) only on the things they classify.
+6. **Colour by role.** Neutrals carry ~70–85% of the frame; the brand colour signs (logo, end card, the org's own products), one focus colour points, meaning colours (status) and category colours (kinds of things) only on what they classify, real objects keep local colour. Never paint everything in the logo colour (`THEME.md` §Roles).
 7. **Human approves the storyboard before any build.** Human approves the preview before the final render.
 8. **Real things beat drawn stand-ins.** The department's own photos, screens, devices and logo come first. A stock photo standing in for "our" thing is labelled on screen as a stand-in, or not used. Generic objects (servers, keys, trucks, people) you **draw yourself** in the chosen style per `references/drawing.md`: the skill ships drawing rules, not an icon library.
 9. **Text on screen ≥ 28 px at 1080p *as seen through the camera*** (sources/credits may be 18–22 px). Captions on by default.
@@ -73,7 +73,7 @@ In no-stops mode, take TSVG for an internal audience and HyperFrames when the re
 - **HyperFrames → a `.zip` of the project**: `python3 <skill>/scripts/package_hyperframes.py . -o renders/<name>-hyperframes.zip` (narration and fonts inside, plus `RENDER.md` with the two commands to preview and render it). Tell the user a developer or the HyperFrames desktop app renders it.
 Do what the sandbox allows and say what it didn't: try `setup.sh`; if Kokoro can't install, keep the script and timings (budget at 2.8 words/s), deliver captions-only and say the voice is missing. If no browser runs, you can't look at frames: say so in the delivery note instead of claiming QA. Without the Agent tool, do the reviewer pass yourself on fresh snapshots.
 
-**No-stops mode.** If the user asked for no questions / no stops, or nobody can answer: write the questions you would have asked to `QUESTIONS.md` with your default for each, take the defaults, list them under ASSUMPTIONS in `SPEC.md`, skip the Studio preview (this overrides the hyperframes skill's "always open the preview" rule), render after your own QA, and mention the assumptions in the delivery note.
+**No-stops mode.** If the user asked for no questions / no stops, or nobody can answer: write the questions you would have asked to `QUESTIONS.md` with your default for each, take the defaults, list them under ASSUMPTIONS in `SPEC.md`, skip the storyboard approval (still write the full `SPEC.md` first and build from it) and the Studio preview (this overrides the hyperframes skill's "always open the preview" rule), render after your own QA, and mention the assumptions in the delivery note.
 
 Media (photos, footage, cut-outs, licences, HDR): `references/media.md` whenever a style or the user brings real images.
 
@@ -98,6 +98,7 @@ Styles may be **mixed by beat** in one film (e.g. mixed-media photo hook → 2D 
 - **Narration first, picture second.** Write and voice the script, get word times, then animate to them. Never stretch audio to fit animation.
 - **Generate, don't hand-edit.** One `build.py` holds geometry, palette, timings and writes every composition. Fix things in the generator and re-run; hand edits to generated HTML get lost.
 - **Look at real frames.** A passing `check` proves nothing about how it looks. Snapshot every beat, read the images, fix, repeat (expect 2–4 loops). Confirm on frames from the deliverable (TSVG: `tsvg_html_check.cjs … every:2`; HyperFrames: the final MP4).
+- **Never fade-in, hold, fade-out.** Every moment has an action, its consequence and ambient life (flowing data, breathing values, a drifting camera); things are built and retracted, not faded (`motion.md` §A frame that is alive; `motion_check.py`).
 - **The middle is where films die.** The mechanism section (often 40% of runtime) must keep changing visually: vary the move every 6–8 s, don't repeat one animation three times.
 - **Say what you could not do.** Missing assets (real photos, character set, music, better voice) are listed in the delivery note with what would replace them.
 
@@ -125,6 +126,7 @@ Give every helper: exact file paths, its deliverable, the render lock (`flock /t
 | `tsvg_html_check.cjs <out.html> [dir] [t,…\|every:2]` | opens that HTML with the network blocked: player starts, no errors, plays with audio; also the fast TSVG snapshot tool (clean frames + contact sheet, ~6 s per film) |
 | `tsvg_helpers.py` | TSVG generator plumbing: GSAP-style tweens as expressions, XML, gradients, clips, captions, `glyph_tsvg()`, `text_w()`/`row()`/`strike()`, `corner_logo()`, `Layout` (overflow, touching, camera-hold checks before rendering), the document skeleton |
 | `tsvg_lint.py <film.tsvg>` | static lint of the TSVG, no rendering: text wider than (or within 12 px of the edge of) the card, pill, sticker or button it sits in; strike/underline lines running out of their box; overlapping labels |
+| `motion_check.py <film.mp4>` | is the film alive? is the film alive? moving ≥ 65% of frames, still ≤ 12% of the film, no freeze > 2.5 s; lists every freeze with its time |
 | `frame_lint.py <frames dir> [--marks dir]` | pixel lint on snapshot frames of either engine: content cut by the frame edge, anything in the caption band besides the caption, anything in the logo corner; writes marked copies |
 | `package_hyperframes.py [dir] -o x.zip` | files-only delivery of a HyperFrames film: project zip + `RENDER.md`, no MP4 |
 | `setup.sh` | run once on a new machine: checks node, ffmpeg, hyperframes, the TSVG CLI and its Chrome; creates the Kokoro venv |

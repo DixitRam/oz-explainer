@@ -19,7 +19,7 @@ IDEA
 - Where it is seen: <the beats and moments where the idea is ON SCREEN, every half of it (e.g. "slide" at s2 12.4 s AND "stretch" at s2 18.0 s; payoff at s8 61 s)>. An idea that is only narrated is not in the film.
 
 LOOK
-- Ground <hex>, ink <hex> at <px> strokes, secondary <hex>, accent <hex>.
+- Ground <hex>, ink <hex> at <px> strokes, secondary <hex>; brand colour (where it appears and why) <hex>; focus colour <hex>; meaning colours used; category colours (category → hex) if any.
 - Meaning colours: <which colours mean what, and only where>.
 - Type: <family>, labels <px>/<weight>, numbers <px>/<weight>, captions <px>.
 - Drawing language: <e.g. thin line art with 2-stop gradients inside, no shadows>.

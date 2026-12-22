@@ -68,17 +68,33 @@ def numbers_to_digits(tokens):
         nonlocal cur, active
         if active: out.append(str(cur))
         cur, active = 0, False
+    held_and = False                     # "two hundred and thirty-two": keep "and" only if no number follows
     for t in tokens:
         parts = [x for x in re.split(r"-", t.lower().strip(".,!?;:")) if x]
+        if parts == ["and"] and active and cur % 100 == 0 and not held_and:
+            held_and = True; continue
+        is_num = parts and all(x in ones or x in tens or x in ("hundred", "thousand") for x in parts)
+        if held_and and not is_num:
+            flush(); out.append("and")
+        held_and = False
         if parts and all(x in ones or x in tens or x in ("hundred", "thousand") for x in parts):
-            for x in parts:
-                if x == "hundred": cur = max(cur, 1) * 100
-                elif x == "thousand": cur = max(cur, 1) * 1000
-                else: cur += ones.get(x, 0) + tens.get(x, 0)
+            scale = any(x in ("hundred", "thousand") for x in parts)
+            v = 0 if not scale else None
+            if not scale:
+                v = sum(ones.get(x, 0) + tens.get(x, 0) for x in parts)
+            if active and not scale and 10 <= v <= 99 and 1 <= cur <= 99 and cur % 10 != 0 or \
+               active and not scale and 10 <= v <= 99 and cur in (10, 20, 30, 40, 50, 60, 70, 80, 90) and v >= 10:
+                cur = cur * 100 + v              # spoken in pairs: "two thirty-two" = 232, "twenty twenty-six" = 2026
+            else:
+                for x in parts:
+                    if x == "hundred": cur = max(cur, 1) * 100
+                    elif x == "thousand": cur = max(cur, 1) * 1000
+                    else: cur += ones.get(x, 0) + tens.get(x, 0)
             active = True
         else:
             flush(); out.append(t)
     flush()
+    if held_and: out.append("and")
     return out
 
 

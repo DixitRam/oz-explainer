@@ -8,7 +8,8 @@
 
 It reads every <group>'s direct children with plain numbers (expressions are skipped, so animated
 positions are not judged here: look at mid-animation frames for those). A text or line belongs to the
-smallest rect of the same group that contains its anchor point.
+smallest rect of the same group that contains its anchor point, so **wrap each beat (and each card) in
+its own <group>**: a label is then measured against its own card, not a rect from another beat.
 
   python3 scripts/tsvg_lint.py film.tsvg [--pad 12]
 Exit code 1 if anything is found.
@@ -84,6 +85,8 @@ def main():
             elif t.tag == "line":
                 v = [num(t.get(k)) for k in ("x1", "y1", "x2", "y2")]
                 if None in v:
+                    continue
+                if abs(v[1] - v[3]) > 2:      # only horizontal lines can be strikes/underlines; ticks and markers pass
                     continue
                 own = owner((v[0] + v[2]) / 2, (v[1] + v[3]) / 2)
                 if own:
