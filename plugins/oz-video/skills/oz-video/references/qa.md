@@ -39,7 +39,7 @@ Then:
 - Read the contact sheet (24 frames over the film). Look for black frames, missing scenes, broken assets.
 - Pull exact frames at 3 key moments with `ffmpeg -ss <t> -i <mp4> -frames:v 1 out.png` and compare with the snapshots. (Sheets made with the fps filter can be ~1 s off — check exact frames before calling something a bug.)
 - Audio: mean volume around −20 to −24 dB, max below −1 dB; narration starts at the lead time; nothing clipped at the end.
-- Hard cuts counted by the script should match the style (0–1 for 2D flat/isometric/mixed media; Vox ≈ one per shot).
+- Hard cuts counted by the script should match the style (0–1 for 2D flat/isometric/mixed media; Vox and documentary ≈ one per shot).
 
 ## Delivery note
 MP4 path, length, style(s) and why, sources shown, what's illustrative or a stand-in, known weak spots, assets that would improve it (own photos, illustrated set, music, better voice).

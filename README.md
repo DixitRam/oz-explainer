@@ -1,24 +1,24 @@
 # OZ-Explainer (beta)
 
-A Claude Code plugin marketplace with one skill, **oz-explainer**: turn a department's own material (manuals, reports, decks, code, data, photos) into a 60–90 s narrated explainer video that replaces a PPT, for Software, Hardware, Environment, R&D or Sales.
+A Claude Code plugin marketplace with one skill, **oz-video**: turn a department's own material (manuals, reports, decks, code, data, photos) into a 60–90 s narrated explainer video that replaces a PPT, for Software, Hardware, Environment, R&D or Sales.
 
 - Only facts from your material, every number with its source on screen.
-- Picks the style per topic (2D flat, 2.5D Vox, mixed media, 2D cartoon, isometric) and invents one visual idea per film.
+- Picks the style per topic (2D flat, 2.5D Vox, mixed media, 2D cartoon, isometric, documentary) and invents one visual idea per film.
 - Storyboard approval before the build; real-frame QA after.
 - Internal audience → one self-contained **.html** (TSVG, plays by double-clicking). Outside → **HyperFrames MP4**, or a project **.zip** in claude.ai.
 - Oizom brand theme (Montserrat, colours, logos, product photos) in `themes/oizom/`.
 
 ## Commands
-`/oz-video:auto <request>` lets the skill pick the style per topic and beat (it may mix styles). Fix a style with `/oz-video:2d-flat`, `/oz-video:vox`, `/oz-video:mixed-media`, `/oz-video:cartoon` or `/oz-video:isometric`, e.g. `/oz-video:vox PM2.5 limits, India vs WHO, for the sales team. Source: standards.pdf`.
+`/oz-video:auto <request>` lets the skill pick the style per topic and beat (it may mix styles). Fix a style with `/oz-video:2d-flat`, `/oz-video:vox`, `/oz-video:mixed-media`, `/oz-video:cartoon`, `/oz-video:isometric` or `/oz-video:documentary`, e.g. `/oz-video:vox PM2.5 limits, India vs WHO, for the sales team. Source: standards.pdf`.
 
 ## Install (Claude Code)
 ```
 /plugin marketplace add DixitRam/oz-explainer
-/plugin install oz-video@oz-explainer
+/plugin install oz-video@oz-video
 ```
 Then ask: *"Make a 60–90 second explainer for new field engineers about onsite calibration. Source: manual.pdf. It's for our own team."*
 
-Requirements are checked by `plugins/oz-explainer/skills/oz-explainer/scripts/setup.sh` (Node, ffmpeg, HyperFrames, TSVG CLI + Chrome, local Kokoro voice).
+Requirements are checked by `plugins/oz-video/skills/oz-video/scripts/setup.sh` (Node, ffmpeg, HyperFrames, TSVG CLI + Chrome, local Kokoro voice).
 
 See [PILOT-GUIDE.md](PILOT-GUIDE.md) for claude.ai use and pilot feedback.
 

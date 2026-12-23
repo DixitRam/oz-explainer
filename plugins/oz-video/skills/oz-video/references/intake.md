@@ -37,7 +37,7 @@ Ask about anything the film needs that the material doesn't settle:
 - **The one takeaway** if the material has several.
 - **Missing mechanism steps**: "the doc says the device calibrates daily; what triggers it, and what happens to readings meanwhile?"
 - **Numbers**: real values or illustrative? Units, ranges, dates.
-- **Assets**: "Do you have photos of the device installed? Screens of the app? The brand colours?" Real assets change which styles are possible.
+- **Assets**: "Do you have photos of the device installed? Screens of the app? The brand colours? Any phone video of the site, the work or the team, or a colleague who could record a short piece to camera?" Real assets change which styles are possible (documentary needs footage).
 - **Sensitivities**: anything confidential, customer names allowed or not. **Security details** (secrets, key handling, hostnames, ports, known weaknesses or caveats such as "dev firmware still carries the master key"): ask; default = show the mechanism with clearly fake example values, leave out real hostnames and known weaknesses.
 - **UI wording is a fact.** What the screen literally says ("Camera offline", "No recording for this time") goes in FACTS with its source; field staff will see those words.
 - **HTML sources:** read the text (`python3 -c "import html,re,sys;print(re.sub('<[^>]+>',' ',open(sys.argv[1]).read()))" doc.html`), not the markup.

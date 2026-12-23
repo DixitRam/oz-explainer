@@ -1,6 +1,6 @@
 ---
-name: oz-explainer
-description: Turn a department's own material (docs, reports, code, screenshots, data, photos) into a narrated internal explainer video that replaces a slide deck — for Software, Hardware, Environment, R&D or Sales. Asks questions until the facts are complete, picks the visual style (2D flat tech, 2.5D Vox, mixed media, 2D cartoon, isometric) per topic and per beat, gets the storyboard approved, then builds and checks a 1920×1080 film with narration and captions — as a TSVG (plays live in the browser, for internal use) or a HyperFrames MP4 (for outside the organisation); in claude.ai or for non-developers it delivers files only: the TSVG .html or a HyperFrames project .zip. Use when someone wants to "explain X to the team in a video", "turn this deck/report/doc into a video", "make a training/onboarding/knowledge video", or "replace this PPT with a video". Not for public marketing promos or codebase walkthrough recordings.
+name: oz-video
+description: Turn a department's own material (docs, reports, code, screenshots, data, photos) into a narrated internal explainer video that replaces a slide deck — for Software, Hardware, Environment, R&D or Sales. Asks questions until the facts are complete, picks the visual style (2D flat tech, 2.5D Vox, mixed media, 2D cartoon, isometric, documentary / presenter-led) per topic and per beat, gets the storyboard approved, then builds and checks a 1920×1080 film with narration and captions — as a TSVG (plays live in the browser, for internal use) or a HyperFrames MP4 (for outside the organisation); in claude.ai or for non-developers it delivers files only: the TSVG .html or a HyperFrames project .zip. Use when someone wants to "explain X to the team in a video", "turn this deck/report/doc into a video", "make a training/onboarding/knowledge video", or "replace this PPT with a video". Not for public marketing promos or codebase walkthrough recordings.
 ---
 
 # OZ-Explainer: department explainer videos
@@ -32,7 +32,7 @@ The style files, recipes and examples in `references/` are **a grammar and a rec
 
 1. **Never invent a fact.** Numbers, device internals, diagrams, names, dates and quotes come from the user's material or a cited public source. Example values are labelled on screen ("readings illustrative"). A gap is a question, not a guess.
 2. **Show the receipt.** Every key number carries its source on screen (small line: "Source: CPCB National AQI, 2014").
-3. **No hard cuts between ideas** (except in the Vox style, where cuts are the grammar). One scene becomes the next through an object: the camera pushes into it, it grows past the frame, it slides, flies or morphs. Measured: AWS, Zendesk, Verity and Linear films have 0–1 hard cuts in 60–120 s.
+3. **No hard cuts between ideas** (except in the Vox and documentary styles, where cuts are the grammar). One scene becomes the next through an object: the camera pushes into it, it grows past the frame, it slides, flies or morphs. Measured: AWS, Zendesk, Verity and Linear films have 0–1 hard cuts in 60–120 s.
 4. **One idea per screen, one focus at a time.** What isn't being spoken about dims or leaves.
 5. **Visuals land on the spoken word,** using word timestamps from the narration (±0.1 s).
 6. **Colour by role.** Neutrals carry ~70–85% of the frame; the brand colour signs (logo, end card, the org's own products), one focus colour points, meaning colours (status) and category colours (kinds of things) only on what they classify, real objects keep local colour. Never paint everything in the logo colour (`THEME.md` §Roles).
@@ -61,7 +61,7 @@ Work in this order. Each stage has a reference file; read it when you reach that
 
 Estimate times in the storyboard at 2.6 words/s plus the pauses (formula in `story-and-script.md`). Voicing is cheap (~2 min); if the user is slow to approve, you may voice early and re-voice changed lines after.
 
-**Style chosen by the user.** If the request fixes a style (the plugin's commands `auto`, `2d-flat`, `vox`, `mixed-media`, `cartoon`, `isometric`, or words like "make it Vox"), use that style for every beat and skip the director's choice; add a guest style only where a beat can't work without it, and note it in `SPEC.md`. `auto` (or no style named) = the director picks per beat. A fixed style never fixes the IDEA, layout or camera.
+**Style chosen by the user.** If the request fixes a style (the plugin's commands `auto`, `2d-flat`, `vox`, `mixed-media`, `cartoon`, `isometric`, `documentary`, or words like "make it Vox"), use that style for every beat and skip the director's choice; add a guest style only where a beat can't work without it, and note it in `SPEC.md`. `auto` (or no style named) = the director picks per beat. A fixed style never fixes the IDEA, layout or camera.
 
 **Engine: ask first, in one question.** "Who will watch this?"
 - **Inside the organisation → TSVG** (default): delivered as **one HTML file** (2–5 MB) with everything embedded (player, film, Kokoro narration, fonts). Colleagues double-click it and it plays in the browser with chapters, captions and speed; no server, no install, nothing downloaded.
@@ -86,10 +86,11 @@ Media (photos, footage, cut-outs, licences, HDR): `references/media.md` whenever
 | **Mixed media** | Harvey, Cursor, Brex | real-world hooks and stakes, customer stories, impact | ~$4–5, 40 min |
 | **2D cartoon** | Headspace, Klarna | people, behaviour, safety, culture, onboarding | ~$3, 30 min |
 | **Isometric** (sometimes) | Google Cloud, Airwallex, Redpanda | devices, sites, installations, architecture, flows through space | ~$3, 30 min |
+| **Documentary / presenter-led** (when footage exists) | iPostal1, Blue River PetCare, Cepheid, Retool, Compa | project updates, research findings, deployments, lessons learned; a colleague on camera, real footage, graphics over it | depends on footage; edit ~$3–5, 30–40 min |
 
 \*Agent tokens at Claude Opus 5.5 API rates plus wall time on a laptop, for a 60 s film; photo styles cost more because sourcing and checking images dominates.
 
-Department defaults: Software → 2D flat (+isometric for architecture). Hardware → isometric (+2D flat for internals). Environment → 2D flat (+Vox receipts). R&D → 2D flat or Vox. Sales → mixed media (+isometric overview).
+Department defaults: Software → 2D flat (+isometric for architecture). Hardware → isometric (+2D flat for internals). Environment → 2D flat (+Vox receipts). R&D → 2D flat or Vox (documentary for a finished project told by its team). Sales → mixed media (+isometric overview). Any department with its own footage of a site, a deployment or the team at work → documentary is an option.
 
 Styles may be **mixed by beat** in one film (e.g. mixed-media photo hook → 2D flat mechanism → Vox receipt → 2D flat takeaway), but keep one ground, ink and type family across the film so it reads as one piece.
 

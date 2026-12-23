@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# One-time setup for oz-explainer. Safe to re-run. Prints what is missing and fixes what it can.
+# One-time setup for oz-video. Safe to re-run. Prints what is missing and fixes what it can.
 set -u
 ok(){ printf "  ok   %s\n" "$1"; }; miss(){ printf "  MISS %s\n" "$1"; MISSING=1; }
 MISSING=0
-echo "oz-explainer setup"
+echo "oz-video setup"
 command -v node >/dev/null && ok "node $(node -v)" || miss "node (install Node 20+)"
 command -v ffmpeg >/dev/null && ok "ffmpeg" || miss "ffmpeg (dnf/apt/brew install ffmpeg)"
 command -v python3 >/dev/null && ok "python3" || miss "python3"

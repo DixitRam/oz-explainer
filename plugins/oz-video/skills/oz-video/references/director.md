@@ -13,6 +13,7 @@ Pick the style from **what the beat must make the viewer understand** and **what
 | Ground it in the real world, stakes, customers | **Mixed media** (real photos) | Vox photo shots |
 | People, behaviour, safety, habits, culture | **2D cartoon** | mixed media with real photos of the team |
 | A device, a site, an installation, architecture | **Isometric** | 2D flat cutaway |
+| A person's account: what we did, found or learned; a real place or deployment on film | **Documentary** (presenter or narrator over own footage) | mixed media (photos only) |
 | The takeaway line | the film's main style, type-led | — |
 
 3. Check assets. A style that needs photos the department doesn't have (Vox, mixed media) is downgraded to a drawn style or the gap is raised with the user. A style that needs characters (cartoon) uses simple geometric characters unless an illustrated set exists.
@@ -28,7 +29,7 @@ Pick the style from **what the beat must make the viewer understand** and **what
 ```
 
 ## Beyond the library
-The five styles cover most needs, but they are not a cage. If a topic calls for a look none of them gives (a whiteboard sketch for a brainstorm, a terminal look for a CLI tool, a blueprint for hardware internals), propose it with a reason, keep the fixed rules (facts, readability, QA), and write its look in `SPEC.md` the way the style files do. Two styles mixed with intent is often more alive than one style done by the book.
+The six styles cover most needs, but they are not a cage. If a topic calls for a look none of them gives (a whiteboard sketch for a brainstorm, a terminal look for a CLI tool, a blueprint for hardware internals), propose it with a reason, keep the fixed rules (facts, readability, QA), and write its look in `SPEC.md` the way the style files do. Two styles mixed with intent is often more alive than one style done by the book.
 
 ## Department defaults (when the beat jobs don't decide)
 
@@ -58,4 +59,4 @@ The five styles cover most needs, but they are not a cage. If a topic calls for 
 Those builds carried a long conversation into every step; a clean skill run should come in ~30–40% lower. Photo styles cost ~2× because finding, licensing, checking and masking photos dominates — with the department's own photos supplied up front they approach the drawn styles.
 
 ## Styles studied and deliberately not offered (use only on request)
-Editorial kinetic type (NYT) — clear and cheap but cold for people/devices; geometric (Slack, Asana, Zapier, Zendesk) — needs strong shape personality to avoid looking like a chart; documentary (Brex, Retool) — needs the department's own footage and a presenter. Notes on them are in `styles/others.md`.
+Editorial kinetic type (NYT) — clear and cheap but cold for people/devices; geometric (Slack, Asana, Zapier, Zendesk) — needs strong shape personality to avoid looking like a chart. Notes on them are in `styles/others.md`. Documentary is now offered (`styles/documentary.md`) but only when real footage or a presenter clip exists; without them, downgrade to mixed media.

@@ -73,5 +73,6 @@ The air swirl from the mark (curved lines ending in loops) is the brand's graphi
 | Mixed media | paper `#EBECEE` with grain; prints with white borders | deep blue | tape in deep blue (white type); stickers in teal/yellow, green only on Oizom's own items; marker red only for corrections |
 | Cartoon | scene hues from the light tints (`#DAEDDB`, `#C2C9CF`, `#FAD79C`, `#76CBCB`) | deep blue for limbs, eyes, type | local colours for people and things; green only on Oizom's people/products (uniform, device) |
 | Isometric | `#EBECEE` floor, white plates | deep blue outlines | category colours per kind of thing, teal for focus, green for Oizom devices and "OK" status |
+| Documentary | the footage itself (graded neutral, never tinted green); graphic cards on white `#FFFFFF` or deep blue `#293B4B` at 90% | deep blue on light cards, white on dark | lower-third accent rule in teal `#3CBFC6` (focus); green only on Oizom's own people, devices and the end card |
 
 The end card is the one place the brand is fully loud: green or deep blue ground, the right logo, the takeaway line in Montserrat SemiBold, optionally the tagline "Accurate Air Quality Monitoring And Advanced Data Analytics" only if it fits the film's purpose.

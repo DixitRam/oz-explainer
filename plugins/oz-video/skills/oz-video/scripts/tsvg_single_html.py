@@ -6,7 +6,7 @@ no download at view time.
 
 Usage: python3 tsvg_single_html.py film.tsvg -o renders/film.html [--player-version latest] [--libs]
   --libs   also inline tsvg-libs.js (only if the document <import>s a tsvg:<lib>; adds ~3 MB)
-The player is fetched once with `npm pack` into ~/.cache/oz-explainer/tsvg-<version>/.
+The player is fetched once with `npm pack` into ~/.cache/oz-video/tsvg-<version>/.
 """
 import argparse, base64, html, mimetypes, os, re, subprocess, sys, tarfile, tempfile
 
@@ -27,7 +27,7 @@ def player(ver):
     try:
         if ver == "latest":
             ver = subprocess.run(["npm", "view", "@dixitram/tsvg", "version"], capture_output=True, text=True, check=True, timeout=60).stdout.strip()
-        d = os.path.expanduser(f"~/.cache/oz-explainer/tsvg-{ver}")
+        d = os.path.expanduser(f"~/.cache/oz-video/tsvg-{ver}")
         if not os.path.exists(os.path.join(d, "tsvg.js")):
             os.makedirs(d, exist_ok=True)
             with tempfile.TemporaryDirectory() as td:
@@ -75,7 +75,7 @@ title = re.search(r'title="([^"]*)"', src)
 page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="generator" content="oz-explainer · TSVG player @dixitram/tsvg {ver}">
+<meta name="generator" content="oz-video · TSVG player @dixitram/tsvg {ver}">
 <title>{title.group(1) if title else 'Video'}</title>
 <style>html,body{{margin:0;height:100%;background:#000}} body{{display:flex;align-items:center;justify-content:center}}
 .tsvgp{{width:100vw;max-height:100vh;aspect-ratio:16/9}}</style>

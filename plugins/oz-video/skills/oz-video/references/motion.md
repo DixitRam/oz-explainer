@@ -49,7 +49,8 @@ Rules that follow:
 | Verity, Redpanda (isometric) | 0–1 cut per film |
 | Asana, Zapier (geometric) | a "shot" every 2–3 s, carried by morphs |
 | Vox | cut every 3.5–6 s |
-| Brex, Compa (documentary) | cut every 1.2–2 s (too fast for teaching) |
+| Compa (interview documentary ad) | cut every 1.2–2 s (too fast for teaching) |
+| Documentary for teaching (`styles/documentary.md`) | see that file |
 
 For internal teaching: **a new visual event every 1.5–3 s, a new idea every 6–10 s.**
 
