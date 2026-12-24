@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  oz-flat — the 2D flat (AWS-style) building blocks for OZ-Explainer films, as a TSVG library.
+  Adapted from the tsvg:tech library (TSVG, MIT) and re-drawn in the Oizom 2D flat look: Montserrat (the
+  document's font), white cards on bright gray, deep-blue 2.5 px line art, teal as the one focus, gradient heroes.
+
+    <import src="<skill>/assets/tsvg/oz-flat.tsvgl" as="oz"/>      (path relative to the .tsvg, or absolute)
+    <import src="tsvg:charts" as="c"/>                              (charts pick up this library's tokens)
+
+  Every part is laid out by <row>/<col>/<grid> inside, so text, cards and rows line up by themselves.
+  Positions: x y = the anchor named in each doc; ax/ay where offered (0 left/top · 0.5 centre · 1 right/bottom).
+  Timing: at = when it starts (scene time). hl = 0–1 focus (=oz:on(a, b)); op = opacity (=oz:fade(a, b, 0.3)).
+  Times lists (marks="3.2, 5.0, 7.4") switch items on one by one at those scene times.
+  Read references/components.md before using it.
+-->
+<tsvglib name="ozflat" version="1.0.0" doc="OZ-Explainer 2D flat parts: label · tile · link · card · focus · stat · rows · steps · slider · chip · legend · code · source · sum. Oizom brand tokens; charts from tsvg:charts use them too.">
+  <options>
+    <option id="theme" label="Theme" default="brand"><choice id="brand" label="Oizom"/></option>
+  </options>
+  <themes>
+    <!-- THEME.md roles. neutrals carry the picture · focus = the one thing said now · ok/warn/bad = meaning only ·
+         brand = Oizom's own things · cat1–6 = categories in this order · accent/accent2/good/muted = what tsvg:charts reads -->
+    <theme id="brand" bg="#EBECEE" fg="#293B4B" ink="#293B4B" ink2="#5C6F7E" line="#C2C9CF" dim="#989798" card="#FFFFFF"
+           focus="#3CBFC6" focus2="#76CBCB" soft="#DDF3F4" ok="#48B549" oksoft="#DAEDDB" warn="#FFD15C" warnsoft="#FFF3D1"
+           bad="#D64545" badsoft="#F6D9D9" brand="#48B549" brand2="#94CE91" neu1="#5C6F7E" neu2="#AEB7BF"
+           cat1="#3CBFC6" cat2="#48B549" cat3="#5C6F7E" cat4="#E8A33D" cat5="#7A6FD0" cat6="#E07A5F"
+           accent="#3CBFC6" accent2="#5C6F7E" good="#48B549" muted="#5C6F7E"/>
+    <!-- tsvg:charts imports tsvg:base, whose dark/light themes must carry these tokens too; the film plays brand -->
+    <theme id="light" bg="#EBECEE" fg="#293B4B" ink="#293B4B" ink2="#5C6F7E" line="#C2C9CF" dim="#989798" card="#FFFFFF"
+           focus="#3CBFC6" focus2="#76CBCB" soft="#DDF3F4" ok="#48B549" oksoft="#DAEDDB" warn="#FFD15C" warnsoft="#FFF3D1"
+           bad="#D64545" badsoft="#F6D9D9" brand="#48B549" brand2="#94CE91" neu1="#5C6F7E" neu2="#AEB7BF"
+           cat1="#3CBFC6" cat2="#48B549" cat3="#5C6F7E" cat4="#E8A33D" cat5="#7A6FD0" cat6="#E07A5F"
+           accent="#3CBFC6" accent2="#5C6F7E" good="#48B549" muted="#5C6F7E"/>
+    <theme id="dark" bg="#EBECEE" fg="#293B4B" ink="#293B4B" ink2="#5C6F7E" line="#C2C9CF" dim="#989798" card="#FFFFFF"
+           focus="#3CBFC6" focus2="#76CBCB" soft="#DDF3F4" ok="#48B549" oksoft="#DAEDDB" warn="#FFD15C" warnsoft="#FFF3D1"
+           bad="#D64545" badsoft="#F6D9D9" brand="#48B549" brand2="#94CE91" neu1="#5C6F7E" neu2="#AEB7BF"
+           cat1="#3CBFC6" cat2="#48B549" cat3="#5C6F7E" cat4="#E8A33D" cat5="#7A6FD0" cat6="#E07A5F"
+           accent="#3CBFC6" accent2="#5C6F7E" good="#48B549" muted="#5C6F7E"/>
+  </themes>
+  <mixes><mix id="full" voice="1" music="1" sfx="0.6"/></mixes>
+  <!-- empty on purpose: tsvg:charts brings tsvg:base, whose backdrop (blobs), overlay and music pad would
+       otherwise show up in a film that has none of its own. A film's own backdrop / overlay / music still win. -->
+  <backdrop><group/></backdrop>
+  <overlay><group/></overlay>
+  <assets>
+    <font family="JetBrains Mono" src="fonts/JetBrainsMono.ttf"/>
+  </assets>
+  <defs>
+    <!-- 0 → 1 → 0 between scene times a and b: the focus window while the voice names a thing -->
+    <fn id="on" args="a,b">clamp((T - a)/0.25, 0, 1)*clamp((b - T)/0.25, 0, 1)</fn>
+    <!-- 0 → 1 eased over d seconds from a -->
+    <fn id="grow" args="a,d">ease(clamp((T - a)/d, 0, 1), 'io')</fn>
+    <!-- 1 → dim between a and b: context that steps back while something else is said -->
+    <fn id="fade" args="a,b,dim">1 - (1 - dim)*clamp((T - a)/0.3, 0, 1)*clamp((b - T)/0.3, 0, 1)</fn>
+    <!-- connectors (link): total length, the angle of the last segment, and a point k (0–1) along the path.
+         bend h = across, down, across (elbow at mid x) · v = down, across, down (elbow at mid y) · n = straight -->
+    <fn id="len" args="x1,y1,x2,y2,b">b == 2 ? sqrt(pow(x2-x1,2) + pow(y2-y1,2)) : abs(x2-x1) + abs(y2-y1)</fn>
+    <fn id="ang" args="x1,y1,x2,y2,b">(b == 0 &amp;&amp; abs(x2-x1) &gt;= 1) || (b == 2 &amp;&amp; abs(x2-x1) &gt;= abs(y2-y1)) || (b == 1 &amp;&amp; abs(y2-y1) &lt; 1) ? (x2 &gt;= x1 ? 0 : 180) : (y2 &gt;= y1 ? 90 : -90)</fn>
+    <fn id="px" args="k,x1,y1,x2,y2,b">b == 2 ? lerp(x1, x2, k) : (b == 0 ? (k*len(x1,y1,x2,y2,b) &lt; abs(x2-x1)/2 ? x1 + (x2 &gt;= x1 ? 1 : -1)*k*len(x1,y1,x2,y2,b) : (k*len(x1,y1,x2,y2,b) &lt; abs(x2-x1)/2 + abs(y2-y1) ? (x1+x2)/2 : (x1+x2)/2 + (x2 &gt;= x1 ? 1 : -1)*(k*len(x1,y1,x2,y2,b) - abs(x2-x1)/2 - abs(y2-y1)))) : (k*len(x1,y1,x2,y2,b) &lt; abs(y2-y1)/2 ? x1 : (k*len(x1,y1,x2,y2,b) &lt; abs(y2-y1)/2 + abs(x2-x1) ? x1 + (x2 &gt;= x1 ? 1 : -1)*(k*len(x1,y1,x2,y2,b) - abs(y2-y1)/2) : x2)))</fn>
+    <fn id="py" args="k,x1,y1,x2,y2,b">b == 2 ? lerp(y1, y2, k) : (b == 0 ? (k*len(x1,y1,x2,y2,b) &lt; abs(x2-x1)/2 ? y1 : (k*len(x1,y1,x2,y2,b) &lt; abs(x2-x1)/2 + abs(y2-y1) ? y1 + (y2 &gt;= y1 ? 1 : -1)*(k*len(x1,y1,x2,y2,b) - abs(x2-x1)/2) : y2)) : (k*len(x1,y1,x2,y2,b) &lt; abs(y2-y1)/2 ? y1 + (y2 &gt;= y1 ? 1 : -1)*k*len(x1,y1,x2,y2,b) : (k*len(x1,y1,x2,y2,b) &lt; abs(y2-y1)/2 + abs(x2-x1) ? (y1+y2)/2 : (y1+y2)/2 + (y2 &gt;= y1 ? 1 : -1)*(k*len(x1,y1,x2,y2,b) - abs(y2-y1)/2 - abs(x2-x1)))))</fn>
+    <!-- the path as an SVG d string; the end is pulled back by cut px (room for the arrowhead) -->
+    <fn id="pd" args="x1,y1,x2,y2,b,cut">b == 2 ? 'M ' + x1 + ' ' + y1 + ' L ' + (x2 - cut*cos(ang(x1,y1,x2,y2,b)*PI/180)) + ' ' + (y2 - cut*sin(ang(x1,y1,x2,y2,b)*PI/180)) : (b == 0 ? 'M ' + x1 + ' ' + y1 + ' L ' + (x1+x2)/2 + ' ' + y1 + ' L ' + (x1+x2)/2 + ' ' + y2 + ' L ' + (x2 - cut*cos(ang(x1,y1,x2,y2,b)*PI/180)) + ' ' + y2 : 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + (y1+y2)/2 + ' L ' + x2 + ' ' + (y1+y2)/2 + ' L ' + x2 + ' ' + (y2 - cut*sin(ang(x1,y1,x2,y2,b)*PI/180)))</fn>
+    <!-- marching dashes: the dash pattern for a stroke offset by off px (TSVG has no dash offset) -->
+    <fn id="march" args="off,on,gap">off % (on + gap) &lt; on ? str(on - off % (on + gap)) + ' ' + gap + ' ' + str(off % (on + gap)) + ' 0' : '0 ' + str(on + gap - off % (on + gap)) + ' ' + on + ' ' + str(off % (on + gap) - on)</fn>
+    <!-- hero gradients in a 100 × 100 box centred on 0,0 (tile draws at that size and scales) -->
+    <linear id="g_focus" x1="-50" y1="-50" x2="50" y2="50"><stop at="0" color="#3CBFC6"/><stop at="1" color="#76CBCB"/></linear>
+    <linear id="g_brand" x1="-50" y1="-50" x2="50" y2="50"><stop at="0" color="#48B549"/><stop at="1" color="#94CE91"/></linear>
+    <linear id="g_neutral" x1="-50" y1="-50" x2="50" y2="50"><stop at="0" color="#5C6F7E"/><stop at="1" color="#AEB7BF"/></linear>
+    <linear id="g_warm" x1="-50" y1="-50" x2="50" y2="50"><stop at="0" color="#FFD15C"/><stop at="1" color="#FAD79C"/></linear>
+  </defs>
+
+  <!-- ───────────────────────── text ───────────────────────── -->
+
+  <component id="label" props="name, x=0, y=0, kicker='', ax=0.5, ay=0.5, align=center, tx='', ty='', at=0, hl=0, op=1, size=34, mono=0, maxw=520"
+             doc="The AWS label: a small grey kicker over a larger regular-weight name (One station / Monitor). x y = anchor (ax ay); inside a row/col/grid leave them out. tx ty = a leader line to the part it names (then it sits on a white card so the line never runs through text). hl = teal underline. size ≥ 28.">
+    <if test="%{tx}">
+      <group opacity="%{op}" at="%{at}"><anim prop="opacity" from="0" dur="0.3"/>
+        <line x1="%{x}" y1="%{y}" x2="%{tx}" y2="%{ty}" stroke="$ink" sw="2"><anim prop="draw" from="0" to="1" dur="0.35" ease="io"/></line>
+        <circle x="%{tx}" y="%{ty}" r="6" fill="$card" stroke="$ink" sw="2.5"/>
+        <col x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" pad="14" gap="4" align="%{align}" fill="$card" stroke="$line" sw="2" r="12">
+          <if test="%{kicker}"><text size="=round((%{size})*0.62)" weight="500" fill="$ink2" maxw="%{maxw}" text="%{kicker}"/></if>
+          <if test="%{mono}"><text size="%{size}" weight="500" font="JetBrains Mono" fill="$ink" maxw="%{maxw}" text="%{name}"/>
+          <else><text size="%{size}" weight="500" fill="$ink" maxw="%{maxw}" text="%{name}"/></else></if>
+          <if test="%{hl}"><rect w="48" h="5" r="2.5" fill="$focus" opacity="%{hl}"/></if>
+        </col>
+      </group>
+    <else>
+      <col x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" gap="4" align="%{align}" opacity="%{op}" at="%{at}"><anim prop="opacity" from="0" dur="0.3"/>
+        <if test="%{kicker}"><text size="=round((%{size})*0.62)" weight="500" fill="$ink2" maxw="%{maxw}" text="%{kicker}"/></if>
+        <if test="%{mono}"><text size="%{size}" weight="500" font="JetBrains Mono" fill="$ink" maxw="%{maxw}" text="%{name}"/>
+        <else><text size="%{size}" weight="500" fill="$ink" maxw="%{maxw}" text="%{name}"/></else></if>
+        <if test="%{hl}"><rect w="48" h="5" r="2.5" fill="$focus" opacity="%{hl}"/></if>
+      </col>
+    </else></if>
+  </component>
+
+  <component id="source" props="text, x=0, y=0, ax=0, ay=0.5, at=0, op=1, size=22"
+             doc="A small source line (Source: CPCB, 2014) for every number and chart: last child of its card, or under the chart.">
+    <text x="%{x}" y="%{y}" size="%{size}" weight="400" fill="$ink2" text="%{text}" opacity="%{op}" at="%{at}"><anim prop="opacity" from="0" dur="0.4"/></text>
+  </component>
+
+  <!-- ───────────────────────── objects ───────────────────────── -->
+
+  <component id="tile" props="x, y, size=150, glyph='', src='', name='', kicker='', grad=focus, at=0, hl=0, op=1, r=0.24"
+             doc="A rounded square tile centred on x y: white with deep-blue line until spoken about, then its hero gradient (grad = focus | brand | neutral | warm) fades in under hl. Inside: glyph (short text, NO₂), src (logo / photo) or the slot (a drawing centred on 0,0 in a 100 × 100 box). name/kicker under it.">
+    <group opacity="%{op}"><group x="%{x}" y="%{y}" at="%{at}">
+      <anim prop="scale" from="0" to="1" dur="0.5" ease="back"/>
+      <group scale="=(%{size})/100">
+        <rect x="-50" y="-50" w="100" h="100" r="=100*(%{r})" fill="$card" stroke="$ink" sw="=250/(%{size})"/>
+        <if test="%{hl}"><rect x="-50" y="-50" w="100" h="100" r="=100*(%{r})" fill="url(#ozflat__g_%{grad})" stroke="$ink" sw="=250/(%{size})" opacity="%{hl}"/></if>
+        <if test="%{src}"><image src="%{src}" x="-32" y="-32" w="64" h="64" fit="contain"/></if>
+        <if test="%{glyph}">
+          <text y="1" size="34" weight="600" align="center" fill="$ink" text="%{glyph}"/>
+          <if test="%{hl}"><text y="1" size="34" weight="600" align="center" fill="#FFFFFF" opacity="%{hl}" text="%{glyph}"/></if>
+        </if>
+        <slot/>
+      </group>
+      <if test="%{name}">
+        <col y="=(%{size})/2 + 18" ax="0.5" ay="0" gap="2" align="center">
+          <if test="%{kicker}"><text size="22" weight="500" fill="$ink2" text="%{kicker}"/></if>
+          <text size="30" weight="500" fill="$ink" text="%{name}"/>
+        </col>
+      </if>
+    </group></group>
+  </component>
+
+  <component id="link" props="x1, y1, x2, y2, bend=h, at=0, d2=0.5, arrow=1, flow=0, dot=0, speed=40, hl=0, op=1, sw=2.5, color='$ink'"
+             doc="A connector between two edge points (plain numbers). bend h = across · down · across (elbow at mid x), v = down · across · down, n = straight (keep it horizontal or vertical). Draws on over d2 s, then an arrowhead at (x2, y2) (arrow=0: none). flow=1: marching dashes, for data that keeps moving. dot = seconds per trip of a teal dot riding it (0 = none). hl 0–1 turns it teal.">
+    <group opacity="%{op}"><group at="%{at}">
+      <if test="%{flow}">
+        <path d="=pd(%{x1}, %{y1}, %{x2}, %{y2}, %{bendn[bend]}, 12*(%{arrow}))" fill="none" stroke="%{color}" sw="%{sw}" dash="=march((T - T0)*(%{speed}), 10, 8)" opacity="=clamp((T - T0)/0.3, 0, 1)"/>
+        <if test="%{hl}"><path d="=pd(%{x1}, %{y1}, %{x2}, %{y2}, %{bendn[bend]}, 12*(%{arrow}))" fill="none" stroke="$focus" sw="=(%{sw}) + 1.5" dash="=march((T - T0)*(%{speed}), 10, 8)" opacity="%{hl}"/></if>
+      <else>
+        <path d="=pd(%{x1}, %{y1}, %{x2}, %{y2}, %{bendn[bend]}, 12*(%{arrow}))" fill="none" stroke="%{color}" sw="%{sw}"><anim prop="draw" from="0" to="1" dur="%{d2}" ease="io"/></path>
+        <if test="%{hl}"><path d="=pd(%{x1}, %{y1}, %{x2}, %{y2}, %{bendn[bend]}, 12*(%{arrow}))" fill="none" stroke="$focus" sw="=(%{sw}) + 1.5" opacity="%{hl}"/></if>
+      </else></if>
+      <if test="%{arrow}">
+        <group x="%{x2}" y="%{y2}" rot="=ang(%{x1}, %{y1}, %{x2}, %{y2}, %{bendn[bend]})">
+          <anim prop="opacity" from="0" at="%{d2}" dur="0.15"/>
+          <path d="M2 0 L-16 -9 L-16 9 Z" fill="%{color}"/>
+          <if test="%{hl}"><path d="M2 0 L-16 -9 L-16 9 Z" fill="$focus" opacity="%{hl}"/></if>
+        </group>
+      </if>
+      <if test="%{dot}">
+        <circle r="9" fill="$focus" stroke="$card" sw="2.5" when="=T - T0 &gt; %{d2}"
+                x="=px(fract((T - T0 - (%{d2}))/(%{dot})), %{x1}, %{y1}, %{x2}, %{y2}, %{bendn[bend]})"
+                y="=py(fract((T - T0 - (%{d2}))/(%{dot})), %{x1}, %{y1}, %{x2}, %{y2}, %{bendn[bend]})"/>
+      </if>
+    </group></group>
+  </component>
+
+  <component id="focus" props="x, y, w, h, pad=16, len=30, at=0, op=1, sw=4"
+             doc="Corner brackets opening around the active part (VPC Lattice): x y = the part's centre, w h its size. Closes in from 1.12× when it appears. One at a time.">
+    <group opacity="%{op}"><group x="%{x}" y="%{y}" at="%{at}">
+      <anim prop="scale" from="1.12" to="1" dur="0.45" ease="out"/><anim prop="opacity" from="0" dur="0.25"/>
+      <group x="=-(%{w})/2 - (%{pad})" y="=-(%{h})/2 - (%{pad})"><path d="M0 %{len} L0 0 L%{len} 0" fill="none" stroke="$focus" sw="%{sw}"/></group>
+      <group x="=(%{w})/2 + (%{pad})" y="=-(%{h})/2 - (%{pad})" rot="90"><path d="M0 %{len} L0 0 L%{len} 0" fill="none" stroke="$focus" sw="%{sw}"/></group>
+      <group x="=(%{w})/2 + (%{pad})" y="=(%{h})/2 + (%{pad})" rot="180"><path d="M0 %{len} L0 0 L%{len} 0" fill="none" stroke="$focus" sw="%{sw}"/></group>
+      <group x="=-(%{w})/2 - (%{pad})" y="=(%{h})/2 + (%{pad})" rot="270"><path d="M0 %{len} L0 0 L%{len} 0" fill="none" stroke="$focus" sw="%{sw}"/></group>
+    </group></group>
+  </component>
+
+  <!-- ───────────────────────── containers ───────────────────────── -->
+
+  <component id="card" props="x=0, y=0, kicker='', title='', w=0, ax=0.5, ay=0.5, pad=32, gap=20, align=start, at=0, op=1, r=20"
+             doc="A white card (hairline border, no shadow) that stacks its children top to bottom: optional kicker + title, then the slot (labels, rows, a c:bars chart, an oz:stat…). Its size comes from the content unless w is set. x y = anchor (ax ay); inside a row/col/grid leave them out. Put related things in one card instead of placing them by hand.">
+    <if test="%{w}">
+      <col x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" w="%{w}" pad="%{pad}" gap="%{gap}" align="%{align}" fill="$card" stroke="$line" sw="2" r="%{r}" opacity="%{op}" at="%{at}">
+        <anim prop="opacity" from="0" dur="0.35"/><anim prop="sy" from="0.96" to="1" dur="0.5" ease="out"/>
+        <if test="%{kicker}"><text size="24" weight="500" fill="$ink2" text="%{kicker}"/></if>
+        <if test="%{title}"><text size="36" weight="600" fill="$ink" maxw="=(%{w}) - 2*(%{pad})" text="%{title}"/></if>
+        <slot/>
+      </col>
+    <else>
+      <col x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" pad="%{pad}" gap="%{gap}" align="%{align}" fill="$card" stroke="$line" sw="2" r="%{r}" opacity="%{op}" at="%{at}">
+        <anim prop="opacity" from="0" dur="0.35"/><anim prop="sy" from="0.96" to="1" dur="0.5" ease="out"/>
+        <if test="%{kicker}"><text size="24" weight="500" fill="$ink2" text="%{kicker}"/></if>
+        <if test="%{title}"><text size="36" weight="600" fill="$ink" maxw="900" text="%{title}"/></if>
+        <slot/>
+      </col>
+    </else></if>
+  </component>
+
+  <!-- ───────────────────────── numbers and lists ───────────────────────── -->
+
+  <component id="stat" props="x=0, y=0, value='', kicker='', source='', to='', from=0, dur=1.2, decimals=0, prefix='', suffix='', size=120, ax=0.5, ay=0.5, align=center, at=0, op=1, color='$ink'"
+             doc="A big number (≥ 96 px) with a kicker over it and its source under it. value = fixed text; or to (+ from, dur, decimals, prefix, suffix) = counts up from at. Numbers the viewer must catch: ≥ 48 px on screen.">
+    <col x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" gap="6" align="%{align}" opacity="%{op}" at="%{at}"><anim prop="opacity" from="0" dur="0.25"/>
+      <if test="%{kicker}"><text size="=max(26, round((%{size})*0.24))" weight="500" fill="$ink2" text="%{kicker}"/></if>
+      <if test="%{to}">
+        <text size="%{size}" weight="700" fill="%{color}" text="='%{prefix}' + commas(lerp(%{from}, %{to}, ease(clamp((T - T0)/(%{dur}), 0, 1), 'out')), %{decimals}) + '%{suffix}'"/>
+      <else><text size="%{size}" weight="700" fill="%{color}" text="%{value}"/></else></if>
+      <if test="%{source}"><text size="22" weight="400" fill="$ink2" text="%{source}"/></if>
+    </col>
+  </component>
+
+  <component id="rows" props="x, y, items, w=820, ax=0, ay=0, at=0, step=0.25, marks='', size=30, op=1"
+             doc="A status list (Security Hub): items = 'name :: value :: state | …' (state ok | warn | bad | focus | none). Rows slide in one every step s; marks = scene times when each row takes the teal highlight (one list entry per row; 1e9 = never). The value column is right-aligned.">
+    <group opacity="%{op}"><group at="%{at}">
+      <col x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" gap="12">
+        <each items="%{items}" as="r" sep="|" fields="t,v,s">
+          <group w="%{w}" h="=(%{size})*2.2">
+            <anim prop="opacity" from="0" at="=%{r_i}*(%{step})" dur="0.3"/><anim prop="x" from="-24" to="0" at="=%{r_i}*(%{step})" dur="0.45" ease="out"/>
+            <rect w="%{w}" h="=(%{size})*2.2" r="14" fill="$card" stroke="$line" sw="2"/>
+            <if test="%{marks}"><rect w="%{w}" h="=(%{size})*2.2" r="14" fill="$soft" stroke="$focus" sw="2.5" opacity="=T &gt;= nth('%{marks}', %{r_i}) ? 1 : 0"/></if>
+            <circle x="=(%{size})*0.95" y="=(%{size})*1.1" r="=(%{size})*0.3" fill="%{state[r.s]}"/>
+            <text x="=(%{size})*1.7" y="=(%{size})*1.1" size="%{size}" weight="500" fill="$ink" text="%{r.t}"/>
+            <text x="=(%{w}) - (%{size})*0.8" y="=(%{size})*1.1" size="%{size}" weight="600" fill="$ink" align="right" text="%{r.v}"/>
+          </group>
+        </each>
+      </col>
+    </group></group>
+  </component>
+
+  <component id="steps" props="x, y, items, marks, w=1400, size=28, at=0, op=1"
+             doc="A process strip centred on x y: items = 'Measure | Compare | Report'; marks = the scene time each step becomes current (comma list). Equal spacing; a step is teal while current, filled grey-blue once done; the rail fills behind them.">
+    <group opacity="%{op}"><group at="%{at}"><anim prop="opacity" from="0" dur="0.35"/>
+      <group x="%{x}" y="%{y}">
+        <line x1="=-(%{w})/2 + (%{w})/(2*%{items:count})" y1="0" x2="=(%{w})/2 - (%{w})/(2*%{items:count})" y2="0" stroke="$line" sw="4"/>
+        <grid x="0" y="0" ax="0.5" ay="0" cols="%{items:count}" w="%{w}" align="start" justify="center">
+          <each items="%{items}" as="s" sep="|">
+            <col ax="0.5" gap="14" align="center" y="=-(%{size})*0.9">
+              <group w="=(%{size})*1.8" h="=(%{size})*1.8">
+                <if test="%{s_last}"><circle x="=(%{size})*0.9" y="=(%{size})*0.9" r="=(%{size})*0.9" stroke="$ink" sw="2.5"
+                        fill="=T &gt;= nth('%{marks}', %{s_i}) ? $focus : $card"/>
+                <else><circle x="=(%{size})*0.9" y="=(%{size})*0.9" r="=(%{size})*0.9" stroke="$ink" sw="2.5"
+                        fill="=T &gt;= nth('%{marks}', %{s_i} + 1) ? $neu2 : (T &gt;= nth('%{marks}', %{s_i}) ? $focus : $card)"/></else></if>
+                <text x="=(%{size})*0.9" y="=(%{size})*0.9 + 1" size="=(%{size})*0.9" weight="700" align="center"
+                      fill="=T &gt;= nth('%{marks}', %{s_i}) ? '#FFFFFF' : $ink" text="%{s_1}"/>
+              </group>
+              <text size="%{size}" weight="500" fill="=T &gt;= nth('%{marks}', %{s_i}) ? $ink : $ink2" text="%{s}"/>
+            </col>
+          </each>
+        </grid>
+      </group>
+    </group></group>
+  </component>
+
+  <component id="slider" props="x, y, value, min=0, max=100, w=520, kicker='', unit='', decimals=0, at=0, dur=1, op=1, size=30, color='$focus'"
+             doc="A UI-like slider (Aurora): track from x (left end) at y, filled to value with a knob and the live value above it; min and max under the ends. For a value inside a range, a threshold, a setting.">
+    <group opacity="%{op}"><group x="%{x}" y="%{y}" at="%{at}"><anim prop="opacity" from="0" dur="0.3"/>
+      <if test="%{kicker}"><text x="0" y="=-(%{size})*2.4" size="=round((%{size})*0.8)" weight="500" fill="$ink2" text="%{kicker}"/></if>
+      <rect x="0" y="-6" w="%{w}" h="12" r="6" fill="$line"/>
+      <rect x="0" y="-6" h="12" r="6" fill="%{color}" w="=max(12, (%{w})*((%{value}) - (%{min}))/((%{max}) - (%{min}))*ease(clamp((T - T0)/(%{dur}), 0, 1), 'io'))"/>
+      <group x="=(%{w})*((%{value}) - (%{min}))/((%{max}) - (%{min}))*ease(clamp((T - T0)/(%{dur}), 0, 1), 'io')">
+        <circle r="16" fill="$card" stroke="$ink" sw="2.5"/>
+        <text y="=-(%{size})*1.15" size="%{size}" weight="700" align="center" fill="$ink"
+              text="=fmt(lerp(%{min}, %{value}, ease(clamp((T - T0)/(%{dur}), 0, 1), 'io')), %{decimals}) + '%{unit}'"/>
+      </group>
+      <text x="0" y="=(%{size})*1.2" size="=round((%{size})*0.75)" fill="$ink2" text="%{min}"/>
+      <text x="%{w}" y="=(%{size})*1.2" size="=round((%{size})*0.75)" fill="$ink2" align="right" text="%{max}"/>
+    </group></group>
+  </component>
+
+  <component id="chip" props="text, x=0, y=0, kind=neutral, ax=0.5, ay=0.5, at=0, op=1, size=26"
+             doc="A pill: kind neutral (white, hairline) · focus (teal) · ok · warn · bad (meaning only, on the thing that has that state) · brand (Oizom's own) · dark (deep blue). For a value in transit, a state, a category name.">
+    <row x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" pad="=round((%{size})*0.45)" r="=(%{size})*2" fill="%{chipfill[kind]}" stroke="%{chipline[kind]}" sw="2" opacity="%{op}" at="%{at}">
+      <anim prop="opacity" from="0" dur="0.2"/><anim prop="scale" from="0.7" to="1" dur="0.35" ease="back"/>
+      <text size="%{size}" weight="600" fill="%{chipink[kind]}" text="%{text}"/>
+    </row>
+  </component>
+
+  <component id="legend" props="items, x=0, y=0, dir=row, ax=0, ay=0.5, gap=28, size=24, at=0, op=1"
+             doc="A legend: items = 'Good :: #00B050 | Poor :: #FF9900' (a colour or $token). dir row | col. Prefer labelling series directly; use a legend only for 4+ categories or an official scale.">
+    <if test="%{dir} == col">
+      <col x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" gap="=round((%{gap})/2)" opacity="%{op}" at="%{at}"><anim prop="opacity" from="0" dur="0.3"/>
+        <each items="%{items}" as="l" sep="|" fields="t,c"><row gap="12" align="center"><rect w="=(%{size})*0.9" h="=(%{size})*0.9" r="6" fill="%{l.c}"/><text size="%{size}" weight="500" fill="$ink" text="%{l.t}"/></row></each>
+      </col>
+    <else>
+      <row x="%{x}" y="%{y}" ax="%{ax}" ay="%{ay}" gap="%{gap}" align="center" opacity="%{op}" at="%{at}"><anim prop="opacity" from="0" dur="0.3"/>
+        <each items="%{items}" as="l" sep="|" fields="t,c"><row gap="12" align="center"><rect w="=(%{size})*0.9" h="=(%{size})*0.9" r="6" fill="%{l.c}"/><text size="%{size}" weight="500" fill="$ink" text="%{l.t}"/></row></each>
+      </row>
+    </else></if>
+  </component>
+
+  <component id="code" props="x, y, title, lines, w=960, mark='', at=0, op=1, size=30"
+             doc="A code / config card at top-left x y: ≤ 4 lines, ≤ 40 characters each. lines = 'text :: hl | text :: ok | text :: bad | text' (one per |); hl rows take the teal highlight, ok green, bad red, at scene time mark (default: with the card); the rest stay ink at 70%. title = the real path (file:line).">
+    <group opacity="%{op}"><group x="%{x}" y="%{y}" at="%{at}"><anim prop="opacity" from="0" dur="0.3"/><anim prop="y" from="=(%{y}) + 16" to="%{y}" dur="0.5" ease="out"/>
+      <rect w="%{w}" h="=76 + (%{size})*1.7*%{lines:count}" r="18" fill="$card" stroke="$line" sw="2"/>
+      <text x="28" y="32" size="22" font="JetBrains Mono" fill="$ink2" text="%{title}"/>
+      <line x1="0" y1="60" x2="%{w}" y2="60" stroke="$line" sw="2"/>
+      <each items="%{lines}" as="ln" sep="|" fields="t,k">
+        <group y="=68 + (%{size})*1.7*%{ln_i}">
+          <if test="%{ln.k} == hl"><group at="%{mark|at}"><anim prop="opacity" from="0" dur="0.3"/><rect x="12" w="=(%{w}) - 24" h="=(%{size})*1.7" r="8" fill="$soft"/><rect x="12" w="6" h="=(%{size})*1.7" r="3" fill="$focus"/></group></if>
+          <if test="%{ln.k} == ok"><group at="%{mark|at}"><anim prop="opacity" from="0" dur="0.3"/><rect x="12" w="=(%{w}) - 24" h="=(%{size})*1.7" r="8" fill="$oksoft"/></group></if>
+          <if test="%{ln.k} == bad"><group at="%{mark|at}"><anim prop="opacity" from="0" dur="0.3"/><rect x="12" w="=(%{w}) - 24" h="=(%{size})*1.7" r="8" fill="$badsoft"/></group></if>
+          <if test="%{ln.k}"><text x="32" y="=(%{size})*0.85" size="%{size}" font="JetBrains Mono" fill="$ink" text="\%{ln.t}"/>
+          <else><text x="32" y="=(%{size})*0.85" size="%{size}" font="JetBrains Mono" fill="$ink" opacity="0.7" text="\%{ln.t}"/></else></if>
+        </group>
+      </each>
+    </group></group>
+  </component>
+
+  <component id="sum" props="x, y, text, kicker='In short', source='', w=1300, at=0, op=1, size=52"
+             doc="The composed final frame: a kicker and the takeaway (≥ 64 px for a one-liner; 52 for two lines) centred on x y, the source small under it. text takes rich markup: [words]($focus) colours the key part.">
+    <group opacity="%{op}"><group x="%{x}" y="%{y}" at="%{at}"><anim prop="opacity" from="0" dur="0.35"/><anim prop="scale" from="0.96" to="1" dur="0.45" ease="out"/>
+      <col ax="0.5" ay="0.5" w="%{w}" pad="48" gap="18" align="center" fill="$card" stroke="$line" sw="2" r="24">
+        <text size="24" weight="500" fill="$ink2" text="%{kicker}"/>
+        <text size="%{size}" weight="600" fill="$ink" align="center" maxw="=(%{w}) - 96" lh="1.2" rich="1" text="%{text}"/>
+        <if test="%{source}"><text size="22" fill="$ink2" text="%{source}"/></if>
+      </col>
+    </group></group>
+  </component>
+
+  <dict id="bendn"><e k="h" v="0"/><e k="v" v="1"/><e k="n" v="2"/></dict>
+  <dict id="state"><e k="ok" v="$ok"/><e k="warn" v="$warn"/><e k="bad" v="$bad"/><e k="focus" v="$focus"/><e k="none" v="$line"/></dict>
+  <dict id="chipfill"><e k="neutral" v="$card"/><e k="focus" v="$focus"/><e k="ok" v="$ok"/><e k="warn" v="$warn"/><e k="bad" v="$bad"/><e k="brand" v="$brand"/><e k="dark" v="$ink"/></dict>
+  <dict id="chipline"><e k="neutral" v="$line"/><e k="focus" v="$focus"/><e k="ok" v="$ok"/><e k="warn" v="$warn"/><e k="bad" v="$bad"/><e k="brand" v="$brand"/><e k="dark" v="$ink"/></dict>
+  <dict id="chipink"><e k="neutral" v="$ink"/><e k="focus" v="#FFFFFF"/><e k="ok" v="#FFFFFF"/><e k="warn" v="$ink"/><e k="bad" v="#FFFFFF"/><e k="brand" v="#FFFFFF"/><e k="dark" v="#FFFFFF"/></dict>
+</tsvglib>

@@ -33,8 +33,20 @@ def main():
     ap.add_argument("tsvg")
     ap.add_argument("--pad", type=float, default=12, help="minimum space between a label and its box edge")
     o = ap.parse_args()
-    root = ET.parse(o.tsvg).getroot()
-    base = os.path.dirname(os.path.abspath(o.tsvg))
+    path = o.tsvg
+    if "<import" in open(path, encoding="utf-8").read():
+        # parts libraries (oz:, c:): lint the flattened film, where every part is plain shapes and text
+        import glob, subprocess, tempfile, zipfile
+        cli = (sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/tsvg/tsvg/*/cli/tsvg.mjs"))) or [None])[-1]
+        if not cli:
+            sys.exit("the film <import>s libraries: the TSVG CLI is needed to flatten it before linting")
+        flat = tempfile.mkdtemp(prefix="tsvg-lint-")
+        subprocess.run(["node", cli, "pack", os.path.abspath(path), "-o", os.path.join(flat, "f.zip"), "--no-preview"],
+                       check=True, capture_output=True, timeout=600)
+        zipfile.ZipFile(os.path.join(flat, "f.zip")).extractall(flat)
+        path = os.path.join(flat, "main.tsvg")
+    root = ET.parse(path).getroot()
+    base = os.path.dirname(os.path.abspath(path))
     fonts = {f.get("family"): os.path.join(base, f.get("src")) for f in root.iter("font") if f.get("src")}
     default_font = fonts.get(root.get("font")) or next(iter(fonts.values()), None)
     if not default_font or not os.path.exists(default_font):
@@ -53,6 +65,8 @@ def main():
         return (x0, y - size * 0.5, x0 + w, y + size * 0.5), s, size
 
     for g in root.iter():
+        if g.tag in ("row", "col", "grid"):
+            continue                 # auto layout places these children; tsvg check measures them with the real layout
         kids = list(g)
         rects = []
         for r in kids:

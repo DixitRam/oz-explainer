@@ -16,7 +16,7 @@ Eases accepted by Pr: none, power1.out, power2.in/out/inOut, power3.in/out/inOut
 Every animated value becomes one piecewise expression of scene time T (TSVG's own <anim> is fine too
 for simple single moves).
 """
-import re
+import os, re
 from xml.sax.saxutils import quoteattr
 
 # ---------------------------------------------------------------- eases as <fn>s (put FNS in <defs>)
@@ -367,16 +367,36 @@ def corner_logo(until, on_light="assets/logo/oizom-horizontal-on-light.png",
     return assets, ov
 
 # ---------------------------------------------------------------- the document
+# the frame grid (references/components.md §1): content box x 96–1824, 12 columns of 122 px, 24 px gutters
+GRID_X0, GRID_COL, GRID_GUT = 96, 122, 24
+KEY_X = {"left": 96, "third1": 672, "centre": 960, "third2": 1248, "right": 1824}
+TITLE_Y = 150
+
+def col_x(i, span=1):
+    """Left edge and width of `span` grid columns starting at column i (0–11): place cards and text blocks on the grid."""
+    return GRID_X0 + i * (GRID_COL + GRID_GUT), span * GRID_COL + (span - 1) * GRID_GUT
+
+def until(t, *kids):
+    """Remove kids from the frame at time t (after they have faded out), so `tsvg check` and the linters stop
+    counting them: el() parts with op faded to 0 are otherwise still 'on screen' for the overlap checks."""
+    return el("group", list(kids), when=f"=T<{f3(t)}")
+
+# the 2D flat parts library (references/components.md); absolute, so a film anywhere can import it
+OZ_LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "tsvg", "oz-flat.tsvgl")
+
 def document(title, scenes_xml, overlay_xml="", font="Montserrat", font_src="fonts/Montserrat.ttf",
-             audio_src="assets/narration.m4a", bg="#EBECEE", fg="#293B4B", accent="#48B549", extra_defs="",
-             extra_assets="", backdrop_xml=""):
+             audio_src="assets/narration.m4a", bg="#EBECEE", fg="#293B4B", accent="#3CBFC6", extra_defs="",
+             extra_assets="", backdrop_xml="", imports=("oz", "c")):
     """A complete TSVG document: one 1920x1080 layout, our narration as one voice-bus track from t=0,
     eases + gradients + clips in <defs>, captions in <overlay>. Pass the result to finalize().
     backdrop_xml: a whole-film camera world (drawn under every scene, timed in video time); the scenes can then
-    be empty chapter shells timed from starts.tsv."""
+    be empty chapter shells timed from starts.tsv.
+    imports: the parts libraries to import — "oz" = assets/tsvg/oz-flat.tsvgl (labels, tiles, links, cards, rows,
+    stat, steps, slider, chips, legend, code, sum; references/components.md), "c" = tsvg:charts. () for none."""
+    imp = "".join({"oz": f'\n  <import src="{OZ_LIB}" as="oz"/>', "c": '\n  <import src="tsvg:charts" as="c"/>'}[k] for k in imports)
     esc = title.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<tsvg version="0.3" title="{esc}" font="{font}">
+<tsvg version="0.3" title="{esc}" font="{font}">{imp}
   <layouts><layout id="landscape" w="1920" h="1080"/></layouts>
   <options><option id="lang" default="en"><choice id="en" label="English"/></option></options>
   <themes><theme id="brand" bg="{bg}" fg="{fg}" accent="{accent}"/></themes>

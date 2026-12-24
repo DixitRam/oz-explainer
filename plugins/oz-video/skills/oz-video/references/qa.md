@@ -11,6 +11,7 @@ A successful render proves nothing. Look at the frames.
    - Is all text that must be read ≥ 28 px *on screen* at this camera scale? Is the recap readable?
    - Any text clipped, overlapping, off-frame, or under 28 px (except sources)?
    - Any label colliding with a line or another label?
+   - **Alignment (`components.md` §8):** things on the frame grid lines? Siblings sharing an edge or centre, a size and one label rule (same side, same gap)? Kicker/title where they were last scene? Lines edge to edge, not through text? Charts on a card with a finding title and source? Is the picture still a drawn world, not a diagram of boxes?
    - Any empty frame or dead beat (nothing changed for > 3 s while the voice talks)?
    - Numbers equal `FACTS.md`? Units right? Typos? Source line visible where a number is shown?
    - **Is every chart still true where its animation ends?** (a bar that lands at the wrong height, a scale that changed, a label left from the previous step). Two labels at one position must agree ("2×" beside "2.1×" is an error).

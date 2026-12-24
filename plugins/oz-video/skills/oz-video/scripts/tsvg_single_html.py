@@ -46,6 +46,19 @@ def player(ver):
 ver, pdir = player(a.player_version)
 src = open(a.doc, encoding="utf-8").read()
 base = os.path.dirname(os.path.abspath(a.doc))
+if "<import" in src and not a.libs:
+    # parts libraries (oz-flat, tsvg:charts): let the TSVG CLI flatten them into plain TSVG with their files beside it,
+    # so the page needs no library loader and stays offline.
+    import glob, zipfile
+    cli = (sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/tsvg/tsvg/*/cli/tsvg.mjs"))) or [None])[-1]
+    if not cli:
+        sys.exit("the film <import>s libraries: install the TSVG CLI (tsvg plugin) to flatten them, or pass --libs")
+    flat = tempfile.mkdtemp(prefix="tsvg-flat-")
+    subprocess.run(["node", cli, "pack", os.path.abspath(a.doc), "-o", os.path.join(flat, "f.tsvg.zip"), "--no-preview"],
+                   check=True, capture_output=True, timeout=600)
+    zipfile.ZipFile(os.path.join(flat, "f.tsvg.zip")).extractall(flat)
+    src, base = open(os.path.join(flat, "main.tsvg"), encoding="utf-8").read(), flat
+    print("flattened the film's <import>s with the TSVG CLI", file=sys.stderr)
 MIME = {".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".ttf": "font/ttf",
         ".otf": "font/otf", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp4": "video/mp4"}

@@ -3,6 +3,8 @@
 **References:** AWS "What is Amazon Aurora?", "AWS Security Hub", "Amazon VPC Lattice". All three: 0–1 hard cuts, one continuous take, labels only, no on-screen sentences.
 **Best for:** how a system, process, data flow or calculation works. Scores: clarity 5, look 4, build ease 4/5.
 
+> **Alignment:** follow `references/components.md`: one frame grid, one label rule, one spacing scale. Text and data (labels, cards, rows, numbers, charts) go in self-measuring containers or `oz:` parts. The actors stay drawn objects in a world, not tiles and arrows.
+
 > A grammar, not a template: the devices below are what worked in references and tests. Use them, bend them, or invent your own; the `IDEA` in SPEC must be yours.
 
 ## Look
@@ -25,17 +27,17 @@
 - **Eclipse morph** (Mastercard): a flat disc slides across a round object and becomes the next shape (globe → logo).
 
 ## Signature devices
-| Device | Use it for | Ref |
-|---|---|---|
-| Open huge on a gradient object, pull out to reveal it as an icon in context | the hook / the main actor | Aurora 0:07.5–0:09.3 |
-| Row of gradient square tiles with a white inner circle sliding in; newest label dark, earlier ones grey | lists of components/inputs | Aurora 0:11–0:12.5 |
-| Dashed connectors with dots travelling along them | data flowing between parts | Aurora 0:30–0:37 |
-| Corner-bracket frames opening around the active part | focus, "this one" | VPC Lattice 0:22.5–0:29.7 |
-| UI-like slider tracks with a knob | values, ranges, thresholds, scaling | Aurora 0:39–0:46 |
-| Zoom-through: object grows past frame, its gradient becomes the next stage | moving inside a component | Security Hub 0:15–0:22 |
-| Speedometer/segmented dial with a needle | a level or category | Aurora 1:26 |
-| Status list rows with a gradient highlight bar | results, checks | Security Hub 0:54–0:56 |
-| Gradient cylinders rising from discs | comparing quantities | (AQI film) |
+| Device | Use it for | Ref | Part |
+|---|---|---|---|
+| Open huge on a gradient object, pull out to reveal it as an icon in context | the hook / the main actor | Aurora 0:07.5–0:09.3 | drawn (`glyph_tsvg`) + camera |
+| Row of gradient square tiles with a white inner circle sliding in; newest label dark, earlier ones grey | lists of components/inputs | Aurora 0:11–0:12.5 | `oz:tile` in a `<row>` + `oz:label` |
+| Dashed connectors with dots travelling along them | data flowing between parts | Aurora 0:30–0:37 | `oz:link flow=1 dot=…` |
+| Corner-bracket frames opening around the active part | focus, "this one" | VPC Lattice 0:22.5–0:29.7 | `oz:focus` |
+| UI-like slider tracks with a knob | values, ranges, thresholds, scaling | Aurora 0:39–0:46 | `oz:slider` |
+| Zoom-through: object grows past frame, its gradient becomes the next stage | moving inside a component | Security Hub 0:15–0:22 | clip + camera (hand) |
+| Speedometer/segmented dial with a needle | a level or category | Aurora 1:26 | drawn (`glyph_tsvg`) |
+| Status list rows with a gradient highlight bar | results, checks | Security Hub 0:54–0:56 | `oz:rows marks=…` |
+| Gradient cylinders rising from discs | comparing quantities | (AQI film) | drawn; or `c:bars` on an `oz:card` |
 
 ## One way to build a mechanism section
 Put the parts on one card; reveal step by step with brackets; move the value along a track; carry the result (a chip) back to its owner; dim everything else. Repeat for the next input with a *variation* (different entry, faster) — never the identical move three times.
@@ -54,6 +56,8 @@ A data packet that is a physical object (an envelope, a parcel) changing as it p
 - Sparse world: primitive boxes and no people read thin. Draw proper objects per `drawing.md` (silhouette first, 3–8 shapes) and check them on a sheet.
 - Long panel sections get repetitive; vary the move every 6–8 s.
 - Keep labels off strokes (lint helps).
+- Hand-placed text drifted off its cards, rows didn't line up, and label gaps changed from object to object. Fix with the grid, the one label rule and self-measuring containers (`components.md` §1–5).
+- Charts drawn by hand had no source and uneven scales. Use `c:` on an `oz:card` (`components.md` §Charts).
 
 ## Assets that raise quality
 Real product photos and app screenshots, brand gradient pairs, calm tech music bed + soft UI clicks/whooshes, better voice.

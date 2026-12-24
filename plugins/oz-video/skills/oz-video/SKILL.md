@@ -41,7 +41,8 @@ The style files, recipes and examples in `references/` are **a grammar and a rec
 9. **Text on screen ≥ 28 px at 1080p *as seen through the camera*** (sources/credits may be 18–22 px). Captions on by default.
 10. **Fill the frame.** The subject of each moment uses most of the frame (hero object ≥ 30% of frame height, the active group spans ≥ 60% of the width); no shot where two thirds of the screen is empty cream. Details in `references/composition.md`.
 11. **Every held frame is clean at the edges.** When the camera rests, each thing on screen is wholly inside the frame or wholly outside it: no neighbour peeking in, no panel running off the edge, nothing in the caption band or the logo corner, no child poking out of its parent. "Infinite canvas" is not an excuse. Checked by `Layout` (TSVG) and `frame_lint.py` (both engines); details in `references/composition.md` §Clean frames.
-12. Defaults: 16:9, 1920×1080, 30 fps, conversational narration, captions on, restrained music only if available.
+12. **Alignment is a system, decided once per film.** One frame grid (12 columns, key lines), one label rule, one spacing scale, kicker/title in the same place every scene. Text and data go in containers that measure themselves (TSVG `row`/`col`/`grid`, the `oz:` text parts and `tsvg:charts`; HyperFrames CSS grid/flex). The picture stays a drawn world, never a flowchart of small boxes. Details in `references/components.md`.
+13. Defaults: 16:9, 1920×1080, 30 fps, conversational narration, captions on, restrained music only if available.
 
 ## The workflow
 
@@ -55,7 +56,7 @@ Work in this order. Each stage has a reference file; read it when you reach that
 | 3 | **Direction**: choose the style(s) per beat, in the org theme | `references/director.md` + the chosen `references/styles/*.md` + `themes/oizom/THEME.md` | style table in `SPEC.md` | — |
 | 4 | **Storyboard**: every beat as words + *estimated* timing + the visual + the hand-off | `references/storyboard.md` + `references/composition.md` + the style's camera recipe | `SPEC.md` with WORLD/framings (+ optional key-frame stills) | **user approves** |
 | 5 | **Voice**: TTS per scene, pronunciation check, join, word times; then replace SPEC's estimated times with real ones | `references/voice-and-captions.md` | `assets/narration.wav`, `assets/transcript.json`, `assets/vo/starts.tsv` | `check_pronunciation.py` clean |
-| 6 | **Build**: generator script → TSVG document or HyperFrames compositions, timed with `cue()` | `references/build-tsvg.md` or `references/build-hyperframes.md` + `references/motion.md` + `references/composition.md` + `references/drawing.md` | `build.py` → `index.html`, `compositions/*.html` | `check` clean |
+| 6 | **Build**: generator script → TSVG document or HyperFrames compositions, timed with `cue()` | `references/build-tsvg.md` or `references/build-hyperframes.md` + `references/components.md` + `references/motion.md` + `references/composition.md` + `references/drawing.md` | `build.py` → `index.html`, `compositions/*.html` | `check` clean |
 | 7 | **QA**: look at frames, fix, re-check | `references/qa.md` | `REVIEW.md` | preview link, **user approves** |
 | 8 | **Render + deliver** | `references/qa.md` §Render; TSVG: `build-tsvg.md` §Deliver | TSVG: `renders/<name>.html` (one self-contained file: npm player + film + embedded Kokoro narration); HyperFrames: `renders/<name>.mp4` | final frame check |
 
@@ -109,7 +110,7 @@ Measured in tests: helpers saved 15–30 min each and the reviewer caught errors
 
 | Helper | When | Brief it with | It returns |
 |---|---|---|---|
-| **Reviewer** (always) | after the first full snapshot set, while you fix or render | only `qa.md`, `composition.md`, the style file, `SPEC.md`, `FACTS.md` and the frame paths; "you have not seen the build, judge what is on screen" | a ranked fix list: MUST / SHOULD, with timestamps |
+| **Reviewer** (always) | after the first full snapshot set, while you fix or render | only `qa.md`, `composition.md`, `components.md`, the style file, `SPEC.md`, `FACTS.md` and the frame paths; "you have not seen the build, judge what is on screen" | a ranked fix list: MUST / SHOULD, with timestamps |
 | **Sources / page-art** | after intake, if the film uses documents, screens or photos | exact documents/URLs, what to extract (pages, values, verbatim quotes), crop list, private fields to mask | named assets + pixel boxes of everything to annotate, URLs and page numbers for `FACTS.md` |
 | **Drawing** | after the storyboard, if more than a few drawings/props are needed | `drawing.md` + the style section, the exact list with sizes and roles, the film's colours | drawing code + a checked sheet |
 
@@ -125,6 +126,7 @@ Give every helper: exact file paths, its deliverable, the render lock (`flock /t
 | `verify_mp4.sh <video.mp4>` | duration, resolution, audio level, hard-cut count, 24-frame contact sheet |
 | `tsvg_single_html.py <film.tsvg> -o out.html` | TSVG deliverable: the latest npm player + the film + every asset (narration, fonts, images) in one offline HTML |
 | `tsvg_html_check.cjs <out.html> [dir] [t,…\|every:2]` | opens that HTML with the network blocked: player starts, no errors, plays with audio; also the fast TSVG snapshot tool (clean frames + contact sheet, ~6 s per film) |
+| `assets/tsvg/oz-flat.tsvgl` | TSVG helpers for text and data that lay themselves out (label, card, stat, rows, steps, slider, chip, legend, code, source, sum; plus tile, link, focus for single beats) in the Oizom tokens; imported by `document()` with `tsvg:charts`. Every part on one film: `python3 examples/oz-flat-parts/make.py <dir>`. Rules: `references/components.md` |
 | `tsvg_helpers.py` | TSVG generator plumbing: GSAP-style tweens as expressions, XML, gradients, clips, captions, `glyph_tsvg()`, `text_w()`/`row()`/`strike()`, `corner_logo()`, `Layout` (overflow, touching, camera-hold checks before rendering), the document skeleton |
 | `tsvg_lint.py <film.tsvg>` | static lint of the TSVG, no rendering: text wider than (or within 12 px of the edge of) the card, pill, sticker or button it sits in; strike/underline lines running out of their box; overlapping labels |
 | `motion_check.py <film.mp4>` | is the film alive? is the film alive? moving ≥ 65% of frames, still ≤ 12% of the film, no freeze > 2.5 s; lists every freeze with its time |
