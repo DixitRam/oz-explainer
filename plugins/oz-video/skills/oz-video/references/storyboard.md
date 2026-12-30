@@ -35,7 +35,7 @@ SHOTS
 | # | Time | Narration (cue words in CAPS) | Picture | Hand-off to next |
 | 1 | 0.0–7.6 | "Your phone says the air quality index is 149. But no SENSOR ever MEASURED 149." | Street, monitor on pole; phone rolls 087→149 on "149"; tag "75 µg/m³" on "sensor"; ≠ on "measured" | camera pushes into the monitor; its body fills the frame |
 
-QA MOMENTS: <8–12 timestamps you will snapshot: every hand-off and every number landing>.
+QA: <filled in at stage 7: what you fixed, what you accepted>.
 ```
 
 ## WORLD / framings (camera styles: 2D flat, isometric, Vox maps)
@@ -51,6 +51,7 @@ Every shot row names its framing. A framing below 0.85× is never used to show n
 
 ## Rules for a good board
 - Every shot names its **hand-off** (what object carries the eye into the next shot). "Cut to" is only allowed in Vox beats.
+- A hand-off also says its **reason** ("tears off, because a year passes"). List the key phrases with their one emphasised word in the Picture column.
 - Every number on screen points to `FACTS.md`.
 - The mechanism section changes its visual move every 6–8 s (slide → zoom-through → stack → flood), never the same move three times.
 - No shot is a title card with bullets. If a beat is just a list, make the items objects that arrive, group and get used.

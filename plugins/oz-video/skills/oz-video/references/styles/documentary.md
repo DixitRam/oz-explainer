@@ -35,6 +35,8 @@ Give them the script from stage 2 as a draft; their own words beat ours, but fac
 - Chapter card over footage (Cepheid 113 s) at the turn between sections: big type, footage keeps playing behind, ≤ 3 s.
 
 ## Graphics on footage
+- Key phrases (`composition.md`) stand on the empty side of the shot, over a dark side gradient, never in a box. Between footage shots use clean cuts on the word; keep designed changes (`motion.md` §Scene changes) for going from footage into a drawn part and back.
+- Someone who is talking is shown as moving footage, never as a still.
 | Device | Use it for | Ref |
 |---|---|---|
 | **Lower third once per person**, left-aligned (x≈190, name ~56 px, role ~30 px, a 2 px teal rule drawn left → right on "my name is…"), on screen ~3 s, never again | who is speaking, in the first 5 s | Blue River 7.0 s |

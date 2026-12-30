@@ -48,9 +48,9 @@ Style-specific geometry (isometric `P(x,y,z)`, cylinders, cards) stays in `build
 ```bash
 python3 build.py                          # regenerate
 npx hyperframes check --json              # lint + runtime + layout + motion + contrast; fix every error
-npx hyperframes snapshot --at 4,12,20     # PNG frames; READ them
+npx hyperframes snapshot --at 4,12,20     # PNG frames of the complex moments only (qa.md); READ them
 npx hyperframes preview --background      # persistent Studio preview for the user; --status / --stop
-npx hyperframes render -o renders/<name>.mp4
+npx hyperframes render -o renders/<name>.mp4   # once, after approval
 ```
 On a machine with little RAM, never run two renders (or a render and snapshots) at once; serialise them: wrap every `render` and `snapshot` in `flock /tmp/oz-render.lock …` (helpers too).
 

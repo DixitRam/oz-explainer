@@ -39,6 +39,9 @@
 | Status list rows with a gradient highlight bar | results, checks | Security Hub 0:54–0:56 | `oz:rows marks=…` |
 | Gradient cylinders rising from discs | comparing quantities | (AQI film) | drawn; or `c:bars` on an `oz:card` |
 
+## Scene changes and key phrases in this style
+All four changes of `motion.md` §Scene changes suit 2D flat, drawn with this style's thin ink line and no hard shadow: the page tears where a chapter ends, a tile or card grows into the next shot, a card opens to show the result, the last ground comes through a dial or a zero. Between them the camera keeps travelling. Key phrases in Montserrat, one bold word in the focus colour (`composition.md`). Example: `examples/scene-changes/gen.py`.
+
 ## One way to build a mechanism section
 Put the parts on one card; reveal step by step with brackets; move the value along a track; carry the result (a chip) back to its owner; dim everything else. Repeat for the next input with a *variation* (different entry, faster) — never the identical move three times.
 

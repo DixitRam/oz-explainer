@@ -24,6 +24,13 @@ Drawing rules for this style (silhouettes, shapes, colour logic, the sheet check
 | Camera flies between stations on one board; props carried along | zero hard cuts | (AQI film) |
 | Ransom-letter mixed type for the punchline | one memorable punch, once | (AQI film) |
 
+## Cut-outs, paper and scene changes
+- **Sticker cut-out:** the real photo cut out whole, a white edge of ~10–12 px, a hard shadow with no blur down-right (12 px). One shadow direction for everything. `sticker()` in `scripts/scene_moves.py` makes it; TSVG `shadow="12 12 0 #121C25"`. The main subject in colour, supporting props may go soft black and white.
+- **Texture barely visible:** grain at ~10% opacity. If you notice it, it is too strong.
+- **Paper life:** cut-outs shift under ±0.5 px and ±0.08° six times a second. If someone can call it a wiggle, halve it.
+- Props drop in from 170–240 px above in 0.28 s, pass their place by ~15 px and settle, 0.11 s apart.
+- The page tear and the opening card (`motion.md` §Scene changes) belong to this style: it is made of paper.
+
 ## When the real material is a document (proposal, report, spec sheet)
 One way that worked (Sales proposal, 83 s): the real pages are taped prints on one board; the camera tours them section by section; props carry the values.
 - **Documents are texture at 1080p.** To make a line readable, **lift a crop out**: a clean high-dpi crop of that line rises off the page (scale 1 → 1.15, a soft shadow grows), then settles back.

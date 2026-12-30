@@ -2,20 +2,19 @@
 
 TSVG is a vector video format: one XML file that a player draws live. Use it for films that stay inside the organisation; HyperFrames MP4 for anything going outside (`build-hyperframes.md`).
 
-**The deliverable is ONE HTML file** (typically 2–5 MB) that a colleague double-clicks and it plays in the browser, like an MP4 in a video player but with chapters, captions, speed and sharp zoom. Inside it: the latest TSVG player from npm (`@dixitram/tsvg`), the film, and every asset (the Kokoro narration, fonts, images). No server, no install, no download and no voice generation when it is opened. `scripts/tsvg_single_html.py` builds it; `scripts/tsvg_html_check.cjs` checks it offline with the real player.
+**The deliverable is ONE HTML file** (about 3 MB plus 2.9 MB per minute of narration, and a third more for embedding) that a colleague double-clicks and it plays in the browser, like an MP4 in a video player but with chapters, captions, speed and sharp zoom. Inside it: the TSVG player (0.15.0, bundled with this skill), the film, and every asset (the `.wav` narration, fonts, images, GSAP). No server, no install, no download and no voice generation when it is opened.
 
-Everything before and after the build is the same as with HyperFrames: facts, story, storyboard, voice (`join_narration.py`, `check_pronunciation.py`), word cues from `assets/transcript.json`, captions, composition and QA rules. Only stage 6 (and the deliverable) differs.
+Everything before and after the build is the same as with HyperFrames: facts, story, storyboard, voice (`join_narration.py`), word cues from `assets/transcript.json`, captions, composition and QA rules. Only stage 6 (and the deliverable) differs.
 
-## The CLI
+## Commands
 ```bash
-TSVG="node $(ls -d ~/.claude/plugins/cache/tsvg/tsvg/*/cli/tsvg.mjs | tail -1)"   # or `tsvg` if on PATH
-$TSVG check film.tsvg          # errors as file:line, off-frame and overlapping text
-$TSVG make  film.tsvg --no-bake  # check → preview contact sheets → film.tsvg.zip (--no-bake: we bring our own narration)
-$TSVG render film.tsvg -t 12 -o f.png   # one frame, to inspect a moment
-$TSVG pack film.tsvg --html film.html   # one self-contained page that plays offline
-$TSVG export film.tsvg -o renders/film.mp4   # MP4 only on request (or for verify_mp4.sh)
+bash <skill>/scripts/tsvg_build.sh <name>          # THE build round: gen.py → HTML → every check + the frames to look at
+bash <skill>/scripts/tsvg_build.sh <name> 12.4,31  # the same, but only these moments as frames
+bash <skill>/scripts/tsvg check film.tsvg               # one check alone: errors as file:line, off-frame and overlapping text
+bash <skill>/scripts/tsvg watch film.tsvg               # live preview while you edit
+bash <skill>/scripts/tsvg export film.tsvg -o renders/film.mp4   # MP4 only on request, never to check a film
 ```
-Element reference: the spec at `spec/index.html` in the TSVG CLI's plugin root (`~/.claude/plugins/cache/tsvg/tsvg/<version>/spec/index.html`); read it for elements and attributes. The parts library (`assets/tsvg/oz-flat.tsvgl`) adapts the tsvg:tech components to this skill's look; don't copy the tsvg plugin's video styles themselves (paper, green captions). Chrome not at its standard path: set `TSVG_CHROME=/path/to/chrome` (`scripts/setup.sh` prints the right line). The first run installs `playwright-core` into `~/.cache/tsvg` by itself.
+`scripts/tsvg` is the skill's own copy of the CLI (`scripts/vendor/tsvg/`, 0.15.0), so no TSVG plugin is needed and the CLI and the player always match. Element reference: `scripts/vendor/tsvg/spec/index.html`; read it for elements and attributes. The parts library (`assets/tsvg/oz-flat.tsvgl`) adapts the tsvg:tech components to this skill's look; don't copy the tsvg plugin's video styles themselves (paper, green captions). It finds Chrome by itself; elsewhere set `TSVG_CHROME=/path/to/chrome`. The first run installs `playwright-core` into `~/.cache/tsvg`.
 
 ## The generator pattern (same as HyperFrames)
 Write one `gen.py` that holds palette, geometry, cues (`hf_helpers.Project(".").cue("word")` works unchanged) and writes `film.tsvg`. Fix things there and re-run. A 60 s film is ~500–600 lines. Worked example: `examples/aqi-2d-flat-tsvg/gen.py` (the AQI film, ported 1:1 from HyperFrames).
@@ -26,23 +25,50 @@ Write one `gen.py` that holds palette, geometry, cues (`hf_helpers.Project(".").
 
 Skeleton the generator writes:
 ```xml
-<tsvg version="0.3" title="…" font="Inter">
+<tsvg version="0.15" title="…" font="Inter">
   <layouts><layout id="landscape" w="1920" h="1080"/></layouts>
   <options><option id="lang" default="en"><choice id="en" label="English"/></option></options>
   <themes><theme id="paper" bg="#FBF7EA" fg="#232F3E" accent="#2FE39A"/></themes>
   <defs><!-- <fn> eases, <linear>/<radial> gradients, <clip>, <symbol> --></defs>
-  <assets><font family="Inter" src="fonts/Inter.ttf"/><asset id="vo" src="assets/narration.m4a"/></assets>
+  <assets><font family="Inter" src="fonts/Inter.ttf"/><asset id="vo" src="assets/narration.wav"/></assets>
   <music src="vo" bus="voice" loop="0" vol="1"/>        <!-- our joined narration, from t=0 -->
   <timeline in="none"> <scene id="s1" dur="8.3"> … </scene> … </timeline>
   <overlay> <!-- captions, timed in video time t --> </overlay>
 </tsvg>
 ```
-- **Narration: generated locally with Kokoro, then embedded.** Use the skill's own voice step (`join_narration.py`, `check_pronunciation.py`, transcribe) exactly as for HyperFrames, convert to m4a (`ffmpeg -i assets/narration.wav -c:a aac -b:a 96k assets/narration.m4a`) and reference it as one voice-bus track. Scene durations come from `starts.tsv`, so pictures and words stay in sync with word-level cues. Don't use `<say>` with in-browser voices or the player's voice generator: the voice must already be inside the file.
+- **Narration: generated locally with Kokoro, then embedded.** `join_narration.py` writes `assets/narration.wav`; reference it as one voice-bus track (`document()` does). No conversion. Scene durations come from `starts.tsv`, so pictures and words stay in sync with word-level cues. Don't use `<say>` with in-browser voices or the player's voice generator: the voice must already be inside the file.
 - **Captions:** the groups from `scripts/captions.py`, each a `<text>` in `<overlay>` with an opacity expression of `t` and `when="=t>=st&&t<en"`.
-- **Imports and packing:** `tsvg_single_html.py` flattens a film that `<import>`s libraries through the TSVG CLI (`tsvg pack`), so the page stays one offline file. The library path is absolute (`tsvg_helpers.OZ_LIB`): the CLI won't read files above the film's folder. A film that has its own `<music>` (our narration), `<backdrop>` and `<overlay>` never picks up tsvg:base's.
+- **Imports and packing:** `tsvg_single_html.py` flattens a film that `<import>`s libraries through the bundled CLI, so the page stays one offline file. The library path is absolute (`tsvg_helpers.OZ_LIB`): the CLI won't read files above the film's folder. A film that has its own `<music>` (our narration), `<backdrop>` and `<overlay>` never picks up tsvg:base's.
 - **Fonts:** ship the font file (`assets/fonts/` or `fonts/`); canvas text can't use OpenType features, so digits are proportional and there is no real `<sub>`: use Unicode subscripts (NO₂).
 
-## Animation in TSVG (what differs from GSAP)
+## GSAP (web mode, TSVG 0.15)
+A film can move its shapes with a real GSAP 3.15 timeline. Use it where it makes the motion better or the generator shorter: springs, bounces and overshoot, staggered groups, sequences on one object, count-ups. It mixes freely with the `Pr` expressions below; one property of one shape belongs to only one of them (the build stops with an error if both set it).
+
+```python
+box  = el("group", [card], id="box")                       # give what moves an id; wrap oz:/c: parts in a group with the id
+JS = """
+tl.from($('box'), { y: 900, rot: -8, ease: 'back.out(1.6)' }, cue.monitor);
+enter(['p0','p1','p2'], { y: '+=120' }, cue.eight, { stagger: 0.12, ease: 'bounce.out', duration: 1 });
+count('num', 0, 232, cue.highest);                         // a <text id="num"> that counts up
+tl.to($('needle'), { rot: 64, duration: 1.2, ease: 'elastic.out(1, 0.5)' }, at('s3') + 0.4);
+"""
+doc = document(title, scenes, overlay_xml=caps, gsap=JS,
+               cues={"monitor": C("monitor"), "eight": C("eight"), "highest": C("highest,")})
+```
+`document(gsap=…)` sets everything up: `tl` (one paused timeline, in **video seconds**; defaults 0.6 s, expo.out), `$('id', …)` the shapes, `cue.name` your word cues, `at('scene')` a scene's start, `count(id, from, to, t, duration, format)`. GSAP itself is copied into the film's `assets/lib/` and embedded in the HTML, so the film still plays offline.
+
+- **`tl.from()` shows its start state from the first frame of the film.** Fine when that state is off-screen or `scale: 0`; otherwise shrunken or shifted things sit there early. For everything that must be invisible until it arrives use `enter(ids, from, time, options)`.
+- Animate TSVG's own attributes: `x y rot scale sx sy opacity fill w h r draw blur text`. Not CSS names (`rotation`, `autoAlpha`, `scaleX`).
+- The same time must always give the same picture: no `Math.random()`, `Date.now()`, timers or endless repeats (`repeat: -1`); use `random(n)` and finite repeats. `tsvg check` plays the film and jumps around in it, and reports a frame that differs.
+- `cue("word")` in Python, `cue.name` only in the script. A part of a parallel film has no `cue.name` (`parallel.md`).
+- An `oz:steps` strip that stays on over several scenes: `at="-1"` in the later ones, or it fades in again.
+- `Pr`, `Live` and `flow()` remain the way to do ambient life and the camera.
+- An `id` must be unique in the film. A shape with `repeat=` can't be animated by id; draw the copies as separate elements (`p0`, `p1`, …).
+- `Layout` and `tsvg_lint.py` measure where the document puts things, so write the resting position in the XML and use `tl.from(...)` for entrances.
+- Web mode plays in our HTML file, but not in claude.ai artifacts, the TSVG playground or the Flutter player. A film meant for those stays on `Pr`.
+- GSAP is free to use here under its standard licence (gsap.com/standard-license). 3D with Three.js and sound made in code also exist: `scripts/vendor/tsvg/docs/web-mode.md`.
+
+## Animation without GSAP: expressions
 - Built-in eases are only `linear in out io back elastic step` (cubic). For GSAP-like motion define your own in `<defs>`, then use them in expressions:
 ```xml
 <fn id="p2o" args="k">1-pow(1-k,3)</fn>      <fn id="p3o" args="k">1-pow(1-k,4)</fn>
@@ -58,17 +84,13 @@ Skeleton the generator writes:
 - Deterministic only: no clocks; `rand(seed)` for variation.
 
 ## QA with TSVG
-Same loop as `qa.md`, with these commands: `check` → 0 errors and treat warnings as bugs; read the `*.preview*.png` contact sheets `make --no-bake` prints; inspect moments with the fast snapshot tool, not `render -t` (one Chrome per frame, minutes per round): build the single HTML (§Deliver, ~2 s) and run `node <skill>/scripts/tsvg_html_check.cjs renders/<name>.html qa/r1 every:2` (a frame every 2 s from the film's own canvas, no player UI, time-sorted names, `contact-sheet.png`; ~6 s for a whole film) or list exact moments `12.4,18,31.5`. Then `python3 <skill>/scripts/frame_lint.py qa/r1 --marks qa/r1/lint` and fix every finding on a hold frame. Before any snapshot, after every `gen.py` run: `python3 <skill>/scripts/tsvg_lint.py film.tsvg` → 0 findings (it measures every label against its card with the film's font). **Final check on the deliverable:** build the single HTML and run `tsvg_html_check.cjs` at the SPEC's QA moments; it must pass (player starts, zero network requests, no errors, playback advances, audio running) and its screenshots must match your snapshots. Optional: `export` an MP4 and run `verify_mp4.sh` for audio levels.
+`qa.md` with one command: `bash <skill>/scripts/tsvg_build.sh <name>`. It prints the result of every check, the freezes, a contact sheet (one frame per scene) and the few complex frames to open. Fix, then run it again with only the moments you changed. The frames come from the deliverable itself, so there is no separate final check: the last run must end with `check ok · lint ok · plays ok`.
 
 ## Deliver
-```bash
-python3 <skill>/scripts/tsvg_single_html.py film.tsvg -o renders/<name>.html      # npm player @latest + film + assets, one file
-node <skill>/scripts/tsvg_html_check.cjs renders/<name>.html renders/html-check 2,20,45   # network blocked: starts, no errors, seeks, plays with audio
-```
-- `renders/<name>.html` is what people get: open it in any browser and press play. Send it on chat or email, or drop it in a shared drive.
-- The npm player can be older than the CLI you build with: the CLI's `check` may accept something the npm player doesn't. `tsvg_html_check.cjs` uses the real npm player, so read its screenshots at your QA moments before you deliver (and fix by simplifying the feature, or pin `--player-version`).
-- Attribute values over 100 KB break the npm player's parser, which is why assets are embedded as blocks and swapped to `blob:` URLs at load (the script does this; don't inline data: URIs in the document).
-- Don't use `tsvg pack --html`: it inlines the CLI's bundled player, not the npm release.
+`renders/<name>.html` is what people get: open it in any browser and press play. Send it on chat or drop it in a shared drive.
+- **Size:** the `.wav` adds about 4 MB per minute of film. Fine on a drive or in chat. Only when it must fit an email limit (roughly over 5 min of film): `python3 <skill>/scripts/tsvg_single_html.py film.tsvg -o renders/<name>.html --compress-audio`.
+- The player is pinned to the version this skill was tested with. `--player-version latest` takes the newest npm release; run `tsvg_html_check.cjs` on the result before you send it.
+- Attribute values over 100 KB break the player's parser, which is why assets are embedded as blocks and swapped to `blob:` URLs at load (the script does this; don't inline data: URIs in the document).
 - Several languages later: TSVG can carry more narration languages in one file (`<choice id="gu" …>` + strings); that needs native `<say>` narration instead of one baked track. Mention it as an option, don't build it unasked.
 
 ## Known limits (vs HyperFrames)
@@ -79,7 +101,7 @@ Proportional digits only, no real sub/superscript, round caps on lines, no dash 
 - **Composing expressions:** use `expr(p)` for the bare body of a number or `Pr`, never `p.e()[1:]` (a Pr with no tweens returns a bare number).
 - **Live text** (count-ups, a value that changes): `text(..., live=True)`. Without it a leading `=` is shown as literal text, and `tsvg check` only warns that the text runs off-frame.
 - **Drift then pan:** `Live(...).drift(rate, t0, t1)` hands the creep back after `t1`, so start the next camera tween at `t1` and it lands where you aimed.
-- **Zero-length strokes still paint their round caps:** a line or path at `draw=0`, or a stroked rect at `h=0`, shows a dot. Not-yet-grown and retracted lines, rulers and columns need `opacity` 0 (or `linecap="butt"`) while their length is ~0. It is invisible on a contact sheet; check full-size frames.
+- **Zero-length strokes still paint their round caps:** a line or path at `draw=0`, or a stroked rect at `h=0`, shows a dot. Not-yet-grown and retracted lines, rulers and columns need `opacity` 0 (or `cap="butt"` on a `<line>`; paths always have round ends) while their length is ~0. It is invisible on a contact sheet; check full-size frames.
 - **Dimming a group** applies opacity to each child, so a dimmed cylinder shows its insides. Dim a flat copy, lay a ground-coloured veil over it, or dim the parts that don't overlap.
 - **Particles and streams** need no loop in Python: `el("circle", repeat=26, **{"as": "i"}, x="=lerp(... fract(T/2.6+rand(i)))", ...)` draws 26 with their own phase.
 

@@ -7,7 +7,7 @@ mid-film freeze <= 2.5 s, moving in 65-95% of frames; the end card may hold ~5 s
 slideshows (Okta 35% still, Siemens 22%, our faded-label test 36%) fail exactly these numbers.
 
   python3 scripts/motion_check.py renders/film.mp4            # HyperFrames MP4
-  tsvg export film.tsvg -o qa/film.mp4 && python3 scripts/motion_check.py qa/film.mp4   # TSVG
+  (TSVG films: tsvg_html_check.cjs lists the freezes; no MP4 needed)
   options: --min 65 (% of frames moving)  --max-share 12 (% of film still)  --max-still 2.5 (s, one freeze)
          --skip-start 1  --skip-end 5 (end card)
 Prints every frozen stretch with its time, so you know where to add life. Exit 1 if under the bar.

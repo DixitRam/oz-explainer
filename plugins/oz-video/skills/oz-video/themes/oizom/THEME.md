@@ -36,7 +36,7 @@ Gradient pairs for hero fills (2D flat), pick by role: neutral hero `#5C6F7E→#
 - HyperFrames: Montserrat is not bundled, so add `@font-face { font-family: Montserrat; src: url(assets/fonts/Montserrat.ttf); font-weight: 100 900; }`. TSVG: `<font family="Montserrat" src="fonts/Montserrat.ttf"/>` and `font="Montserrat"` on `<tsvg>`.
 - Keep the skill's readability floors (≥ 28 px on screen); generous leading and tracking, as the guidelines ask.
 
-**Pronunciation (Kokoro):** respell in `script.tsv` only, never on screen. These respellings are unconfirmed guesses: ask the team how they say each name, and fix this list. Oizom → "Oy-zom", Envizom → "En-vy-zom", Polludrone → "Pollu-drone", AQBot → "A-Q-Bot", Odosense → "Odo-sense", Dustroid → "Dust-roid". `check_pronunciation.py` will still flag the brand names (the ASR doesn't know them); those flags are expected once you've respelled.
+**Pronunciation (Kokoro):** respell in `script.tsv` only, never on screen. These respellings are unconfirmed guesses: ask the team how they say each name, and fix this list. Oizom → "Oy-zom", Envizom → "En-vy-zom", Polludrone → "Pollu-drone", AQBot → "A-Q-Bot", Odosense → "Odo-sense", Dustroid → "Dust-roid". The voice step will still flag the brand names (the ASR doesn't know them); those flags are expected once you've respelled.
 **Measuring text:** Montserrat is wider than Inter; measure with the real font file (PIL `ImageFont.truetype("…/Montserrat.ttf")` with `set_variation_by_axes([weight])`) before fitting labels.
 
 ## Logo (`logo/`)

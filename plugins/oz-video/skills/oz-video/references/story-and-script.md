@@ -27,7 +27,7 @@ Same subject, different films. Pick the form that fits the idea, not "title → 
   `words = (target_s − 0.5 lead − 2.0 tail − 0.6 × (scenes − 1)) × 2.8`
   e.g. 80 s with 11 scenes → (80 − 2.5 − 6) × 2.8 ≈ **200 words**. Count before voicing; a 225-word script ran 95 s.
   Number-heavy scripts (many figures, units) speak slower: budget at 2.6.
-  **After voicing, check the length** (`starts.tsv` last start + duration + 2): off by ≤ 8% → re-voice with `join_narration.py --speed` (0.92–1.08; delete the wavs first; it buys about half its nominal change, so 1.08 ≈ 4% shorter); more → add or cut a sentence where a beat needs it, never pad with filler.
+  **After voicing, check the length** (`starts.tsv` last start + duration + 2): off by ≤ 8% → re-voice with `join_narration.py --speed` (0.92–1.08; it buys about half its nominal change, so 1.08 ≈ 4% shorter); more → add or cut a sentence where a beat needs it, never pad with filler.
 - One scene = 1–3 sentences = one idea = 5–11 s.
 - Say numbers the way people say them; write units in words for TTS ("micrograms per cubic metre").
 - Every sentence should give the picture something to do on a specific word. Mark those words: they become animation cues.
@@ -37,10 +37,10 @@ Same subject, different films. Pick the form that fits the idea, not "title → 
 ## Technical audiences (developers, engineers)
 Narrate the idea in plain words ("the device proves who it is by signing the request with its own key"); put the exact strings on screen as code cards (`POST /v2/register/mac/{mac}`, `X-Sig: HMAC(K_device, body)`). Don't read headers, paths or hex aloud. Name each step with a number the picture also shows ("Step one: register").
 
-## `SCRIPT.md` format (also used by the voice step)
+## The script file: `assets/vo/script.tsv`
 
 ```
 s1	Your phone says the air quality index is 149. But no sensor ever measured 149.
 s2	A monitor tracks up to eight pollutants...
 ```
-One line per scene: `id<TAB>text`. Keep the file as `assets/vo/script.tsv` too; `scripts/join_narration.py` reads it.
+One line per scene: `id<TAB>text`. `scripts/join_narration.py` reads it. It is the only copy of the script; edit it there.
