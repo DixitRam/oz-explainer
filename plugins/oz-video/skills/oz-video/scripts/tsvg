@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The skill's own TSVG CLI (vendor/tsvg, 0.15.0: web mode + GSAP). Finds Chrome by itself.
+#   <skill>/scripts/tsvg check film.tsvg
+D="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"
+if [ -z "${TSVG_CHROME:-}" ]; then
+  for c in /opt/google/chrome/chrome /usr/bin/google-chrome /usr/bin/chromium /usr/bin/chromium-browser /opt/google/chrome-canary/google-chrome-canary "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; do
+    [ -x "$c" ] && { export TSVG_CHROME="$c"; break; }; done
+fi
+exec node "$D/vendor/tsvg/cli/tsvg.mjs" "$@"

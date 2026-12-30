@@ -18,7 +18,7 @@ The skill ships **rules and a renderer, not an icon library**. Every topic needs
    - Same stroke weight, same corner rounding, same amount of detail as its neighbours?
    - Nothing reads as a different object (a "camera" that looks like a gun, a "bin" that looks like a cup)?
    - No text inside the drawing (except styles where text *is* the prop: tags, stickers, tape labels, stamps in mixed media and Vox).
-5. Fix and re-check. Keep the sheet in the project (`assets/sheet.png`) and mention it in `REVIEW.md`.
+5. Fix and re-check. Keep the sheet in the project (`assets/sheet.png`) and mention it under `QA` in `SPEC.md`.
 
 ## Shared rules (every style)
 - **Silhouette first.** The outline alone must say what it is. Use the most typical, front-on view (a camera from the side with its lens visible, a database as a cylinder, a truck from the side).

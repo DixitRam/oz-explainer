@@ -38,6 +38,8 @@ A ruler whose marks are the legal limits; a document that physically stacks on a
 ## Rhythm
 Hard cuts are allowed here; keep each shot 4–7 s for internal teaching. Alternate grounds (dark → photo → cream → document) to keep attention without effects. Reuse the same document across shots so viewers see one source throughout.
 
+Besides the hard cut: a document page that tears off to show the next source, or the thing being talked about sweeping across to cover the cut (0.44 s, slowest while it covers the frame). See `motion.md` §Scene changes. Location labels stay Oswald in black boxes; key phrases on dark shots follow `composition.md`.
+
 ## As a guest style
 In a 2D flat or mixed-media film, use only the **document + highlighter** beat (slide the document in on the film's ground; skip the black frames).
 

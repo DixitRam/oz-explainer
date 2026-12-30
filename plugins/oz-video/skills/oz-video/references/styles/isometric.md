@@ -34,6 +34,9 @@ Towers/stacks that grow while staying true iso: tween polygon `attr:{points}` (e
 | **Data lives in the world**: bands = tile rows, values = tower heights, thresholds = planes the tower pokes through | calculations made physical | (AQI film) |
 | Final pull-back over the whole world | recap no slide can do | (AQI film) |
 
+## Scene changes
+Stay in the one world: the camera travels. From `motion.md` §Scene changes use *object becomes the next shot* (a plate or device grows into its own scene) and *open / split* (a housing drawn by us lifts its lid to show the inside). Skip the page tear: a flat sheet breaks the depth.
+
 ## Ideas to steal or beat
 A building whose floors are the layers of the system; a day passing with light and shadows moving; a cutaway that slices a device open; a city block where each house is a customer site. Invent your own.
 

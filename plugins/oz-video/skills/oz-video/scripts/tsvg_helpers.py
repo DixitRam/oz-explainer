@@ -9,19 +9,22 @@ expressions, write XML safely, and draw the 2D-flat glyph language as TSVG shape
     body = el("rect", x=x, y=300, w=200, h=120, r=12, fill=lin("#48B549", "#94CE91", 0, 300, 0, 420))
     ...
     doc = document(title, scenes_xml, overlay_xml=captions_overlay(groups), font="Montserrat",
-                   font_src="fonts/Montserrat.ttf", audio_src="assets/narration.m4a", bg="#EBECEE", fg="#293B4B")
+                   font_src="fonts/Montserrat.ttf", audio_src="assets/narration.wav", bg="#EBECEE", fg="#293B4B")
     open("film.tsvg", "w").write(finalize(doc))
 
-Eases accepted by Pr: none, power1.out, power2.in/out/inOut, power3.in/out/inOut, expo.out, back.out(s).
+Eases accepted by Pr: none, power1.in/out/inOut, sine.inOut, power2.in/out/inOut, power3.in/out/inOut, expo.out, back.out(s).
 Every animated value becomes one piecewise expression of scene time T (TSVG's own <anim> is fine too
-for simple single moves).
+for simple single moves). Or write the movement as a real GSAP timeline: document(..., gsap=JS, cues={...}).
 """
-import os, re
+import json, os, re, shutil
 from xml.sax.saxutils import quoteattr
 
 # ---------------------------------------------------------------- eases as <fn>s (put FNS in <defs>)
 FNS = """<fn id="lin" args="k">k</fn>
 <fn id="p1o" args="k">1-pow(1-k,2)</fn>
+<fn id="p1i" args="k">k*k</fn>
+<fn id="p1io" args="k">k&lt;0.5?2*k*k:1-pow(2-2*k,2)/2</fn>
+<fn id="sio" args="k">(1-cos(PI*k))/2</fn>
 <fn id="p2i" args="k">k*k*k</fn>
 <fn id="p2o" args="k">1-pow(1-k,3)</fn>
 <fn id="p2io" args="k">k&lt;0.5?4*k*k*k:1-pow(2-2*k,3)/2</fn>
@@ -30,7 +33,7 @@ FNS = """<fn id="lin" args="k">k</fn>
 <fn id="p3io" args="k">k&lt;0.5?8*k*k*k*k:1-pow(2-2*k,4)/2</fn>
 <fn id="eo" args="k">k&gt;=1?1:1-pow(2,-10*k)</fn>
 <fn id="bo" args="k,s">1+(s+1)*pow(k-1,3)+s*pow(k-1,2)</fn>"""
-EASE = {"none": "lin", "linear": "lin", "power1.out": "p1o", "power2.in": "p2i", "power2.out": "p2o",
+EASE = {"none": "lin", "linear": "lin", "power1.out": "p1o", "power1.in": "p1i", "power1.inOut": "p1io", "sine.inOut": "sio", "power2.in": "p2i", "power2.out": "p2o",
         "power2.inOut": "p2io", "power3.in": "p3i", "power3.out": "p3o", "power3.inOut": "p3io", "expo.out": "eo"}
 
 def f3(v):
@@ -40,6 +43,7 @@ def _ease(e, k):
     if e.startswith("back.out"):
         s = float(e[9:-1]) if "(" in e else 1.70158
         return f"bo({k},{s})"
+    if e not in EASE: raise ValueError(f"Pr has no ease {e!r}: use {', '.join(EASE)}, back.out(s), or GSAP")
     return f"{EASE[e]}({k})"
 
 class Pr:
@@ -162,7 +166,9 @@ def clip(*shapes):
     return f"url(#{cid})"
 
 def dash_phase(off, on, gap):
-    """Marching dashes (SVG stroke-dashoffset) as a TSVG dash expression; `off` may be an expression of T."""
+    """Marching dashes (SVG stroke-dashoffset) as a TSVG dash expression; `off` may be an expression of T.
+    A round cap shows as a blinking dot where the line starts: give a <line> cap="butt"; a <path> has no cap
+    setting, so start it a few px inside the object it comes from and draw that object on top."""
     P = on + gap; f = f"(({off})%{P})"
     return f"={f}<{on}?(str({on}-{f})+' {gap} '+str({f})+' 0'):('0 '+str({P}-{f})+' {on} '+str({f}-{on}))"
 
@@ -384,19 +390,54 @@ def until(t, *kids):
 # the 2D flat parts library (references/components.md); absolute, so a film anywhere can import it
 OZ_LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "tsvg", "oz-flat.tsvgl")
 
+GSAP_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "gsap-3.15.1.js")
+
 def document(title, scenes_xml, overlay_xml="", font="Montserrat", font_src="fonts/Montserrat.ttf",
-             audio_src="assets/narration.m4a", bg="#EBECEE", fg="#293B4B", accent="#3CBFC6", extra_defs="",
-             extra_assets="", backdrop_xml="", imports=("oz", "c")):
+             audio_src="assets/narration.wav", bg="#EBECEE", fg="#293B4B", accent="#3CBFC6", extra_defs="",
+             extra_assets="", backdrop_xml="", imports=("oz", "c"), gsap=None, cues=None, project="."):
     """A complete TSVG document: one 1920x1080 layout, our narration as one voice-bus track from t=0,
     eases + gradients + clips in <defs>, captions in <overlay>. Pass the result to finalize().
     backdrop_xml: a whole-film camera world (drawn under every scene, timed in video time); the scenes can then
     be empty chapter shells timed from starts.tsv.
     imports: the parts libraries to import — "oz" = assets/tsvg/oz-flat.tsvgl (labels, tiles, links, cards, rows,
-    stat, steps, slider, chips, legend, code, sum; references/components.md), "c" = tsvg:charts. () for none."""
+    stat, steps, slider, chips, legend, code, sum; references/components.md), "c" = tsvg:charts. () for none.
+    gsap: JavaScript that adds tweens to `tl`, a paused GSAP timeline in video seconds (references/build-tsvg.md
+    §GSAP). cues: {name: seconds}, read in the script as cue.name. project: the film's folder (GSAP is copied
+    into its assets/lib/, so the film needs no internet)."""
+    mode = modules = script = ""
+    if gsap:
+        os.makedirs(os.path.join(project, "assets", "lib"), exist_ok=True)
+        shutil.copy(GSAP_JS, os.path.join(project, "assets", "lib", "gsap.js"))
+        taken = {}                                        # id -> attributes that already have an expression
+        for tag in re.findall(r"<[\w:]+ [^>]*\bid=[^>]*>", backdrop_xml + scenes_xml + overlay_xml):
+            at_ = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+            lazy = lambda v: (m := re.fullmatch(r"@@(\d+)@@", v)) and str(_LAZY[int(m[1])].e()).startswith("=")
+            own = [k for k, v in at_.items() if v.startswith("=") or lazy(v)]
+            if own: taken[at_["id"]] = own
+        if "]]>" in gsap: raise ValueError("the gsap script contains ']]>'")
+        mode = ' mode="web"'
+        modules = '\n  <modules><module name="gsap" src="assets/lib/gsap.js"/></modules>'
+        script = f"""  <script><![CDATA[
+const {{ gsap }} = modules.gsap, cue = {json.dumps(cues or {})}, at = (id) => scene(id).start;
+const $ = (...ids) => ids.length > 1 ? ids.map((i) => shape(i)) : shape(ids[0]);
+const tl = gsap.timeline({{ paused: true, defaults: {{ duration: 0.6, ease: 'expo.out' }} }});
+const taken = {json.dumps(taken)};
+// things that must be invisible until they enter: opacity 0 -> 1 at t, and the move from `vars` to the resting place
+const enter = (ids, vars, t, o = {{}}) => {{ const s = $(...[].concat(ids)), {{ stagger = 0, ...rest }} = o;
+  tl.fromTo(s, {{ opacity: 0 }}, {{ opacity: 1, duration: 0.15, ease: 'none', stagger }}, t).from(s, {{ ...vars, ...rest, stagger }}, t); }};
+const count = (id, from, to, t, duration = 0.8, format = (v) => String(Math.round(v))) => {{
+  const o = {{ v: from }}, s = shape(id); s.text = format(from);
+  tl.to(o, {{ v: to, duration, ease: 'power2.out', onUpdate() {{ s.text = format(o.v); }} }}, t); }};
+{gsap.strip()}
+for (const w of tl.getChildren(true, true, false)) for (const s of w.targets()) for (const k in w.vars)
+  if ((taken[s.id] || []).includes(k)) throw new Error(`"${{s.id}}".${{k}} is animated by GSAP and by an expression (Pr/Live) in the document: keep one of them, or put the shape in a group and let GSAP move the group`);
+return {{ seek(t) {{ tl.seek(t, false); }} }};   // false: onUpdate runs too
+  ]]></script>
+"""
     imp = "".join({"oz": f'\n  <import src="{OZ_LIB}" as="oz"/>', "c": '\n  <import src="tsvg:charts" as="c"/>'}[k] for k in imports)
     esc = title.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<tsvg version="0.3" title="{esc}" font="{font}">{imp}
+<tsvg version="0.15"{mode} title="{esc}" font="{font}">{imp}{modules}
   <layouts><layout id="landscape" w="1920" h="1080"/></layouts>
   <options><option id="lang" default="en"><choice id="en" label="English"/></option></options>
   <themes><theme id="brand" bg="{bg}" fg="{fg}" accent="{accent}"/></themes>
@@ -414,7 +455,7 @@ def document(title, scenes_xml, overlay_xml="", font="Montserrat", font_src="fon
   <overlay>
 {overlay_xml}
   </overlay>
-</tsvg>
+{script}</tsvg>
 """
 
 def finalize(doc):

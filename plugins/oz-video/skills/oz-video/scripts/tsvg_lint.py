@@ -36,10 +36,8 @@ def main():
     path = o.tsvg
     if "<import" in open(path, encoding="utf-8").read():
         # parts libraries (oz:, c:): lint the flattened film, where every part is plain shapes and text
-        import glob, subprocess, tempfile, zipfile
-        cli = (sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/tsvg/tsvg/*/cli/tsvg.mjs"))) or [None])[-1]
-        if not cli:
-            sys.exit("the film <import>s libraries: the TSVG CLI is needed to flatten it before linting")
+        import subprocess, tempfile, zipfile
+        cli = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "tsvg", "cli", "tsvg.mjs")
         flat = tempfile.mkdtemp(prefix="tsvg-lint-")
         subprocess.run(["node", cli, "pack", os.path.abspath(path), "-o", os.path.join(flat, "f.zip"), "--no-preview"],
                        check=True, capture_output=True, timeout=600)

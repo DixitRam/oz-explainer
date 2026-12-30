@@ -571,7 +571,7 @@ doc = f"""<?xml version="1.0" encoding="UTF-8"?>
 {FNS}
 {chr(10).join(DEFS)}
   </defs>
-  <assets><font family="Inter" src="fonts/Inter.ttf"/><asset id="vo" src="assets/narration.m4a"/></assets>
+  <assets><font family="Inter" src="fonts/Inter.ttf"/><asset id="vo" src="assets/narration.wav"/></assets>
   <music src="vo" bus="voice" loop="0" vol="1"/>
   <timeline in="none">
 {chr(10).join(scenes)}

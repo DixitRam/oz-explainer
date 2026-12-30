@@ -25,6 +25,9 @@ Drawing rules for this style (silhouettes, shapes, colour logic, the sheet check
 ## Acting
 Anticipation (squash 0.1 s) → action → overshoot (back.out 1.6–2) → settle. Offset limbs 60–120 ms. Hops: up and down in 0.5 s with a squash on landing. Walking bob 0.25 s per step. Needles elastic.out(1, 0.5) 0.8 s. Camera push power3.in 0.75 s; iris power3.in 0.6 s.
 
+## Scene changes
+Let a character cause them: someone tears off the calendar page, opens the box, walks into the next scene. Timings in `motion.md` §Scene changes. Key phrases stay beside the character, never over a face.
+
 ## Ideas to steal or beat
 A character who *is* the data (a droplet, a packet) travelling through the system; a before/after split screen of the same character; objects that argue with each other; a tiny world inside the device. Invent your own.
 

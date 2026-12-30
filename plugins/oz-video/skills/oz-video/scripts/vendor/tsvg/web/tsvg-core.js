@@ -1,5 +1,3 @@
-/*! TSVG 0.10.0 · Timeseries Scalable Vector Graphics · MIT · github.com/Panth977/tsvg */
-// ── tsvg-core.js ──
 // TSVG core: XML parser, expression language, timeline, Canvas2D renderer and validator.
 // Reference engine for TSVG 0.2 (Timeseries Scalable Vector Graphics).
 // No dependencies, no DOM needed for parse/validate (runs in Node and browsers).
@@ -55,7 +53,7 @@
   // symbols, gradients, fns) and document defaults. <r:title text="…"/> expands a component with props.
   // Expansion is static and happens before parse: flatten() turns a document with imports into plain TSVG
   // (packages carry the flattened main.tsvg, so every player plays them). Local components live in <defs>.
-  const PKG = '0.10.0'; // package version: tsvg:<lib> resolves to this release's libs on jsr.io
+  const PKG = '0.15.0'; // package version: tsvg:<lib> resolves to this release's libs on jsr.io
   const HEAD = ['layouts', 'options', 'mixes', 'themes', 'strings', 'defs', 'assets', 'music', 'backdrop', 'overlay'];
   const BUILTIN = new Set(['tsvg', 'layouts', 'layout', 'options', 'option', 'choice', 'mixes', 'mix', 'themes', 'theme', 'strings', 's', 'defs', 'fn', 'symbol', 'linear', 'radial', 'stop', 'clip', 'mask', 'data', 'assets', 'asset', 'font', 'voices', 'voice', 'music', 'backdrop', 'overlay', 'timeline', 'scene', 'say', 'sfx', 'anim', 'keys', 'rect', 'circle', 'ellipse', 'line', 'path', 'text', 'image', 'group', 'use', 'import', 'component', 'prop', 'slot', 'each', 'if']);
   const needsLibs = (xml) => /<(import|component|dict)\b/.test(xml);
@@ -272,7 +270,9 @@
     // %{p} = the prop's value; %{p#} = a short stable hash of it (ids that follow the content, e.g. say ids)
     // %{dict[p]}: the entry of <dict id="dict"> whose key is p's value; %{p:sum}: the sum of p's numbers
     const dicts = vals.__dicts || {};
-    const sub = (s, v) => (s.indexOf('%{') < 0 ? s : s.replace(/%\{([A-Za-z_][\w.|-]*)(?:\[([A-Za-z_][\w.-]*)\])?(#|:count|:sum)?\}/g, (m, k, dk, h) => {
+    // %{p:first} its first non-space character, %{p:rest} all after its first word, %{p:lo} / %{p:hi} its first / last
+    // whole number (0 if none): 'M src/a.ts' → M / src/a.ts; '3-5' → 3 / 5; '1>2' → 1 / 2 (0.12)
+    const sub = (s, v) => (s.indexOf('%{') < 0 ? s : s.replace(/%\{([A-Za-z_][\w.|-]*)(?:\[([A-Za-z_][\w.-]*)\])?(#|:count|:sum|:first|:rest|:lo|:hi)?\}/g, (m, k, dk, h) => {
       if (dk != null) {
         const d = dicts[k]; const key = v[dk];
         if (!d) { errors.push('line ' + line + ' <' + who + '>: no <dict id="' + k + '">'); return ''; }
@@ -283,6 +283,9 @@
       const val = k.indexOf('|') < 0 ? v[k] : k.split('|').map((x) => v[x]).find((x) => x != null && x !== '') ?? v[k.split('|').pop()];
       if (val == null) { errors.push('line ' + line + ' <' + who + '>: %{' + k + '} is not a prop here'); return ''; }
       if (h === '#') return 'h' + uidOf(val);
+      if (h === ':first') return String(val).trim().charAt(0);
+      if (h === ':rest') return String(val).trim().replace(/^\S+\s*/, '');
+      if (h === ':lo' || h === ':hi') { const ns = String(val).match(/\d+/g) || ['0']; return h === ':lo' ? ns[0] : ns[ns.length - 1]; }
       if (h === ':sum') return String(String(val).split(/[|,\s]+/).filter((x) => NUMERIC.test(x)).reduce((a, x) => a + +x, 0));
       if (h) return String(val.split(/[\n‖]/.test(val) ? /\n|‖/ : '|').filter((x) => x.trim() !== '').length);
       return val;
@@ -336,6 +339,7 @@
       const a = Object.entries(e.attrs).map(([k, v]) => ' ' + k + '="' + esc(v) + '"').join('');
       const text = e.text && e.text.trim() ? e.text : '';
       if (!e.children.length && !text) return put(ind + '<' + e.name + a + '/>', e.line);
+      if (e.name === 'script' && !e.children.length) { const at = ln; put(ind + '<script' + a + '>' + escT(text) + '</script>', e.line); for (let k = at + 1; k < ln; k++) lineMap[k] = e.line + k - at; return; } // code keeps its line numbers
       if (!e.children.length) return put(ind + '<' + e.name + a + '>' + escT(text.trim()) + '</' + e.name + '>', e.line);
       put(ind + '<' + e.name + a + '>', e.line);
       if (text) put(ind + '  ' + escT(text.trim()), e.line);
@@ -504,6 +508,9 @@
       fns: {}, fnSrc: {}, data: {}, symbols: {}, gradients: {}, clips: {}, masks: {}, assets: {}, fonts: [], scenes: [], backdrop: [], overlay: [],
       audio: [], says: [], voices: {}, chapters: [], duration: 0, warnings: [],
     };
+    // web mode: <tsvg mode="web"> may load JavaScript libraries and carry one <script>. The core only reads them;
+    // web/tsvg-web.js runs them, and only where the page allows it.
+    if (r.attrs.mode === 'web') { const sc = one('script'); doc.web = { modules: kids(one('modules') || { children: [] }, 'module').map((l) => ({ name: l.attrs.name, src: l.attrs.src, line: l.line })), script: sc ? { code: sc.text, line: sc.line } : null }; }
     for (const l of kids(one('layouts') || r, 'layout')) doc.layouts.push({ id: l.attrs.id, w: +l.attrs.w, h: +l.attrs.h });
     if (!doc.layouts.length) doc.layouts.push({ id: 'landscape', w: 1920, h: 1080 });
     for (const o of kids(one('options') || r, 'option')) doc.options.push({ id: o.attrs.id, label: o.attrs.label || o.attrs.id, default: o.attrs.default, choices: kids(o, 'choice').map((c) => ({ id: c.attrs.id, label: c.attrs.label || c.attrs.id })) });
@@ -554,7 +561,7 @@
     function buildNodes(el) {
       const out = [];
       for (const c of el.children) {
-        if (!SHAPES.has(c.name)) continue;
+        if (!SHAPES.has(c.name) && !(c.name === 'canvas' && doc.web)) continue; // <canvas>: web mode only
         const node = { type: c.name, a: c.attrs, anims: [], children: [], line: c.line };
         if ((c.name === 'image' || c.name === 'video') && c.attrs.src && !doc.assets[c.attrs.src] && /[/.]/.test(c.attrs.src)) doc.assets[c.attrs.src] = { src: c.attrs.src, type: c.name, poster: c.attrs.poster }; // <image src="path.png"> needs no <asset>
         for (const k of c.children) {
@@ -567,7 +574,7 @@
       return out;
     }
   }
-  function guessType(src) { return AUDIO_EXT.test(src || '') ? 'audio' : FONT_EXT.test(src || '') ? 'font' : VIDEO_EXT.test(src || '') ? 'video' : 'image'; }
+  function guessType(src) { return /\.(glb|gltf|bin|hdr|exr|json)$/i.test(src || '') ? 'file' : AUDIO_EXT.test(src || '') ? 'audio' : FONT_EXT.test(src || '') ? 'font' : VIDEO_EXT.test(src || '') ? 'video' : 'image'; }
   // ───────────────────────── timing ─────────────────────────
   // Scene starts/lengths, say and sfx times for one option set. dur="auto": the scene lasts as long as its narration
   // in the chosen language (+ pad, at least min); a <say> without at= in such a scene follows the previous one (+ gap).
@@ -637,7 +644,12 @@
     return template(raw, env);
   }
   // attribute variants: x.portrait, size.gu, fill.light … first matching tag wins
+  // (most nodes have none, and this runs for every value of every frame: look once whether an object has any)
+  const VARIANTS = new WeakMap();
   function pick(a, name, env) {
+    let v = VARIANTS.get(a);
+    if (v === undefined) { v = Object.keys(a).some((k) => k.includes('.')); VARIANTS.set(a, v); }
+    if (!v) return a[name];
     for (const tag of env.tags) { const k = name + '.' + tag; if (k in a) return a[k]; }
     return a[name];
   }
@@ -671,8 +683,11 @@
   }
   function withAlpha(c, a) { const p = parseColor(c); if (!p || a >= 1) return c; return 'rgba(' + p[0] + ',' + p[1] + ',' + p[2] + ',' + +(p[3] * a).toFixed(3) + ')'; }
 
-  // property = base attribute, then <anim>/<keys> in order (later started anims win)
+  // web mode: the value a script gave this shape's property (undefined: it did not)
+  function scripted(node, name, env) { const s = env.web && node.a.id != null ? env.web.get(node.a.id) : undefined; return s ? s[name] : undefined; }
+  // property = a script's value (web mode), else the base attribute, then <anim>/<keys> in order (later started anims win)
   function prop(node, name, env, doc, dflt) {
+    if (env.web) { const s = scripted(node, name, env); if (s !== undefined) return s; }
     let v = attr(node, name, env, doc, dflt);
     let first = true;
     for (const an of node.anims) {
@@ -753,15 +768,89 @@
 
   function fontOf(P, doc) {
     const fams = String(P('font', '') || doc.font || '').split(',').map((f) => f.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-    return (P('italic', 0) ? 'italic ' : '') + P('weight', 400) + ' ' + P('size', 48) + 'px ' + fams.map((f) => "'" + f + "', ").join('') + FONT;
+    return (P('italic', 0) ? 'italic ' : '') + P('weight', 400) + ' ' + P('size', 48) + 'px ' + famList(fams);
   }
-  function textOf(n, env) { const raw = pick(n.a, 'text', env); return raw != null && NUMERIC.test(raw) ? raw : String(value(raw, env, env.doc) ?? ''); }
+  // a code font that did not load falls back to a monospace one, never to the proportional UI font (columns stay aligned)
+  const MONO = "ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace";
+  function famList(fams) { return fams.map((f) => "'" + f + "', ").join('') + (fams.some((f) => /mono|code|courier|consol/i.test(f)) ? MONO : FONT); }
+  function textOf(n, env) {
+    const js = scripted(n, 'text', env); const raw = pick(n.a, 'text', env); const t = js !== undefined ? String(js) : raw != null && NUMERIC.test(raw) ? raw : String(value(raw, env, env.doc) ?? '');
+    if (n.a.syntax == null || n.a.syntax === '' || n.a.syntax === '0') return t;
+    const bg = parseColor(env.theme && env.theme.bg); const dark = !bg || (bg[0] * 299 + bg[1] * 587 + bg[2] * 114) / 1000 < 140;
+    return syntaxMarkup(t, String(pick(n.a, 'syntax', env)), dark);
+  }
+
+  // ───────── syntax="ts|js|py|go|dart|rust|java|kotlin|swift|c|sh|sql|json|yaml|html|css|diff" (0.12) ─────────
+  // The text becomes rich markup with one colour per token (keywords, strings, comments, numbers, calls, types);
+  // leading spaces are kept. Palette follows the theme's bg (GitHub dark / light). Same output in the Flutter engine.
+  const SYN_C = 'break case catch class const continue default do else enum extends false finally for if import in new null return static super switch this throw true try void while';
+  const SYN_KW = {
+    js: SYN_C + ' async await delete export from function instanceof let of typeof var yield undefined',
+    py: 'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self',
+    go: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false',
+    dart: SYN_C + ' abstract as async await dynamic extends factory final get implements is late library mixin on part required set show sealed typedef var with yield',
+    rust: 'as async await break const continue crate else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while',
+    java: SYN_C + ' abstract boolean byte char double final float implements instanceof int interface long native package private protected public short synchronized throws transient var',
+    kotlin: SYN_C + ' as by data fun in interface internal is object open override private protected public sealed suspend typealias val var when',
+    swift: SYN_C + ' as associatedtype defer extension fileprivate func guard inout internal is let mutating nil open operator private protocol public repeat self Self some struct typealias var where',
+    c: SYN_C + ' auto char double extern float goto inline int long register short signed sizeof struct typedef union unsigned volatile include define',
+    sh: 'if then else elif fi for while until do done case esac in function return export local readonly echo exit set unset source cd',
+    sql: 'select from where and or not insert into values update set delete create table index join left right inner outer full on group by order having limit offset as null is in like between returning primary key foreign references distinct union all case when then else end begin commit',
+    css: 'important',
+  };
+  SYN_KW.ts = SYN_KW.js + ' interface type implements private public protected readonly declare as keyof namespace abstract satisfies never unknown any';
+  const SYN_ALIAS = { javascript: 'js', jsx: 'js', mjs: 'js', typescript: 'ts', tsx: 'ts', svelte: 'ts', vue: 'ts', python: 'py', golang: 'go', rs: 'rust', kt: 'kotlin', cpp: 'c', 'c++': 'c', h: 'c', cs: 'java', csharp: 'java', bash: 'sh', zsh: 'sh', shell: 'sh', console: 'sh', yml: 'yaml', xml: 'html', svg: 'html', tsvg: 'html', scss: 'css', patch: 'diff' };
+  const SYN_PAL = {
+    dark: { kw: '#ff7b72', str: '#a5d6ff', com: '#8b949e', num: '#79c0ff', fn: '#d2a8ff', type: '#ffa657', add: '#3fb950', del: '#f85149', meta: '#d2a8ff' },
+    light: { kw: '#cf222e', str: '#0a3069', com: '#6e7781', num: '#0550ae', fn: '#8250df', type: '#953800', add: '#1a7f37', del: '#cf222e', meta: '#8250df' },
+  };
+  const synEsc = (t) => t.replace(/[\\*`=\[]/g, (c) => '\\' + c);
+  const synTok = (t, c) => (c && !/[\]\n]/.test(t) ? '[' + t + '](' + c + ')' : synEsc(t));
+  function syntaxMarkup(src, lang, dark) {
+    lang = String(lang || '').toLowerCase(); if (lang.includes('.')) lang = lang.slice(lang.lastIndexOf('.') + 1); lang = SYN_ALIAS[lang] || lang; // a file name works too
+    const P = SYN_PAL[dark ? 'dark' : 'light'];
+    if (lang === 'diff') return src.split('\n').map((l) => synTok(l, /^\+/.test(l) ? P.add : /^-/.test(l) ? P.del : /^@@/.test(l) ? P.meta : null)).join('\n');
+    const kw = new Set((SYN_KW[lang] || (lang === 'json' || lang === 'yaml' || lang === 'html' ? '' : SYN_KW.ts)).split(' ').filter(Boolean));
+    const ci = lang === 'sql';
+    const hashCom = ['py', 'sh', 'yaml'].includes(lang), dashCom = lang === 'sql', slashCom = !['py', 'sh', 'yaml', 'sql', 'html', 'json'].includes(lang);
+    const out = []; let i = 0; const n = src.length; let plain = '';
+    const flush = () => { if (plain) { out.push(synEsc(plain)); plain = ''; } };
+    const emit = (t, c) => { flush(); out.push(t.split('\n').map((x) => synTok(x, c)).join('\n')); };
+    while (i < n) {
+      const ch = src[i], two = src.slice(i, i + 2);
+      if ((slashCom && two === '//') || (hashCom && ch === '#') || (dashCom && two === '--')) { let j = src.indexOf('\n', i); if (j < 0) j = n; emit(src.slice(i, j), P.com); i = j; continue; }
+      if ((slashCom || lang === 'css') && two === '/*') { let j = src.indexOf('*/', i + 2); j = j < 0 ? n : j + 2; emit(src.slice(i, j), P.com); i = j; continue; }
+      if (lang === 'html' && src.startsWith('<!--', i)) { let j = src.indexOf('-->', i + 4); j = j < 0 ? n : j + 3; emit(src.slice(i, j), P.com); i = j; continue; }
+      if (ch === '"' || ch === "'" || (ch === '`' && lang !== 'sh' && lang !== 'sql')) {
+        let j = i + 1; while (j < n && src[j] !== ch && !(src[j] === '\n' && ch !== '`')) j += src[j] === '\\' ? 2 : 1;
+        j = Math.min(n, j + 1); const t = src.slice(i, j);
+        emit(t, lang === 'json' && /^\s*:/.test(src.slice(j)) ? P.fn : P.str); i = j; continue;
+      }
+      if (lang === 'html' && ch === '<') { const m = /^<\/?[A-Za-z][\w:.-]*/.exec(src.slice(i)); if (m) { emit(m[0], P.kw); i += m[0].length; continue; } }
+      if (/[0-9]/.test(ch) && !/[\w$]/.test(src[i - 1] || '')) { const m = /^(?:0x[0-9a-f_]+|[0-9][0-9_]*(?:\.[0-9_]+)?(?:e[-+]?[0-9]+)?)[a-z]*/i.exec(src.slice(i)); emit(m[0], P.num); i += m[0].length; continue; }
+      if (/[A-Za-z_$@]/.test(ch) && !/[\w$]/.test(src[i - 1] || '')) {
+        const m = /^[A-Za-z_$@][\w$-]*/.exec(src.slice(i)); let w = m[0]; if (lang !== 'css' && lang !== 'html' && lang !== 'yaml') w = /^[A-Za-z_$@][\w$]*/.exec(w)[0];
+        const rest = src.slice(i + w.length);
+        const c = kw.has(ci ? w.toLowerCase() : w) ? P.kw
+          : lang === 'yaml' && /^\s*:/.test(rest) ? P.fn
+          : lang === 'html' && /^\s*=/.test(rest) ? P.fn
+          : lang === 'css' && /^\s*:/.test(rest) ? P.fn
+          : /^\s*\(/.test(rest) && lang !== 'html' && lang !== 'yaml' ? P.fn
+          : /^[A-Z][a-z0-9]/.test(w) && !['py', 'sh', 'sql', 'yaml', 'json', 'html', 'css'].includes(lang) ? P.type
+          : (lang === 'json' || lang === 'yaml') && /^(true|false|null)$/.test(w) ? P.kw : null;
+        if (c) emit(w, c); else plain += w;
+        i += w.length; continue;
+      }
+      plain += ch; i++;
+    }
+    flush(); return out.join('');
+  }
 
   // ───────── rich text (0.6): spans, letter spacing, split into words/letters, text on a path ─────────
   // rich="1": **bold**  *italic*  `code`  ==highlight==  [words]($accent)  (\ escapes). ls = letter spacing.
   // split="word|char|line" stagger="0.06": each unit runs the node's anims on its own clock (T0 + k·stagger),
   // with variables u (index) and u_n. path="M …" lays one line along a path (offset 0–1 slides it).
-  const isRich = (n) => n.a.rich != null || n.a.split != null || n.a.ls != null || n.a.path != null;
+  const isRich = (n) => n.a.rich != null || n.a.split != null || n.a.ls != null || n.a.path != null || (n.a.syntax != null && n.a.syntax !== '' && n.a.syntax !== '0');
   function parseRich(txt, on) {
     if (!on) return [{ t: txt, b: 0, i: 0, code: 0, hl: 0, c: null }];
     const runs = []; const st = { b: 0, i: 0, code: 0, hl: 0, c: null }; let cur = Object.assign({ t: '' }, st);
@@ -783,18 +872,18 @@
   function richLayout(ctx, n, env, P, txt) {
     const doc = env.doc; const size = P('size', 48), lh = P('lh', 1.25), maxw = P('maxw', 0), ls = P('ls', 0), weight = P('weight', 400);
     const fams = String(P('font', '') || doc.font || '').split(',').map((f) => f.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
-    const fontFor = (r) => (r.i || P('italic', 0) ? 'italic ' : '') + (r.b ? Math.max(700, +weight || 0) : weight) + ' ' + (r.code ? size * 0.9 : size) + 'px ' + (r.code ? "'JetBrains Mono', ui-monospace, Menlo, monospace" : fams.map((f) => "'" + f + "', ").join('') + FONT);
+    const fontFor = (r) => (r.i || P('italic', 0) ? 'italic ' : '') + (r.b ? Math.max(700, +weight || 0) : weight) + ' ' + (r.code ? size * 0.9 : size) + 'px ' + (r.code ? "'JetBrains Mono', " + MONO : famList(fams));
     const hasLS = 'letterSpacing' in ctx;
     const measure = (t, r) => { ctx.font = fontFor(r); if (hasLS) ctx.letterSpacing = ls + 'px'; return ctx.measureText(t).width + (hasLS ? 0 : ls * [...t].length); };
     ctx.save();
     const pieces = [];
-    for (const r of parseRich(txt, n.a.rich != null && n.a.rich !== '0')) for (const t of r.t.split(/(\n|[ \t]+)/)) if (t !== '') pieces.push({ t, r, nl: t === '\n', sp: /^[ \t]+$/.test(t) });
+    for (const r of parseRich(txt, (n.a.rich != null && n.a.rich !== '0') || (n.a.syntax != null && n.a.syntax !== '' && n.a.syntax !== '0'))) for (const t of r.t.split(/(\n|[ \t]+)/)) if (t !== '') pieces.push({ t, r, nl: t === '\n', sp: /^[ \t]+$/.test(t) });
     const lines = []; let cur = { pieces: [], w: 0 };
     const end = () => { while (cur.pieces.length && cur.pieces[cur.pieces.length - 1].sp) cur.w -= cur.pieces.pop().w; lines.push(cur); cur = { pieces: [], w: 0 }; };
     for (const pc of pieces) {
       if (pc.nl) { end(); continue; }
       pc.w = measure(pc.t, pc.r);
-      if (pc.sp && !cur.pieces.length) continue;
+      if (pc.sp && !cur.pieces.length && n.a.syntax == null) continue; // code keeps its indentation
       if (!pc.sp && maxw > 0 && cur.w + pc.w > maxw && cur.pieces.some((q) => !q.sp)) end();
       pc.x = cur.w; cur.pieces.push(pc); cur.w += pc.w;
     }
@@ -812,6 +901,7 @@
   function drawRichText(ctx, n, env, P, fill, stroke, sw, x, y) {
     const doc = env.doc;
     const txt = textOf(n, env); const L = richLayout(ctx, n, env, P, txt); const align = P('align', 'left');
+    if (env.texts) env.texts.push(txt); // what the frame shows (players hide a caption the frame already draws)
     const reveal = P('reveal', 1); let budget = reveal < 1 ? Math.round([...txt].length * reveal) : Infinity;
     const hasLS = 'letterSpacing' in ctx; if (hasLS) ctx.letterSpacing = L.ls + 'px';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -887,7 +977,7 @@
   function boxOf(ctx, n, env) {
     const P = (k, d) => prop(n, k, env, env.doc, d);
     switch (n.type) {
-      case 'rect': case 'image': case 'video': { const w = P('w', n.type === 'video' ? 1280 : 100), h = P('h', n.type === 'video' ? 720 : 100); return { w, h, ox: w * P('ax', 0), oy: h * P('ay', 0) }; }
+      case 'rect': case 'image': case 'video': case 'canvas': { const w = P('w', n.type === 'video' ? 1280 : 100), h = P('h', n.type === 'video' ? 720 : 100); return { w, h, ox: w * P('ax', 0), oy: h * P('ay', 0) }; }
       case 'circle': { const r = P('r', 50); return { w: 2 * r, h: 2 * r, ox: r, oy: r }; }
       case 'ellipse': { const rx = P('rx', 50), ry = P('ry', rx); return { w: 2 * rx, h: 2 * ry, ox: rx, oy: ry }; }
       case 'text': {
@@ -929,7 +1019,7 @@
       }
     }
     const W0 = n.a.w != null ? +P('w') : null, H0 = n.a.h != null ? +P('h') : null;
-    const stretchable = (it) => ['rect', 'image', 'video', 'group', 'use', 'row', 'col', 'grid'].includes(it.node.type);
+    const stretchable = (it) => ['rect', 'image', 'video', 'canvas', 'group', 'use', 'row', 'col', 'grid'].includes(it.node.type);
     const resize = (it, k, v) => { if (!stretchable(it)) return; const ax = k === 'w' ? 'ax' : 'ay'; it[k] = v; it['o' + (k === 'w' ? 'x' : 'y')] = v * prop(it.node, ax, it.env, doc, 0); it.node = Object.assign({}, it.node, { a: Object.assign({}, it.node.a, { [k]: String(v) }) }); };
     const inAlign = (mode, room, size) => (mode === 'center' ? (room - size) / 2 : mode === 'end' ? room - size : 0);
     let W, H;
@@ -1071,9 +1161,10 @@
       }
       case 'text': {
         if (isRich(n)) { const tx = S('x', 0), ty = S('y', 0); pivot(tx, ty); clipTo(); drawRichText(ctx, n, env, P, paintOf(ctx, fillRaw, env), sw > 0 ? paintOf(ctx, strokeRaw, env) : null, sw, tx, ty); break; }
-        const rawText = pick(n.a, 'text', env);
-        let txt = rawText != null && NUMERIC.test(rawText) ? rawText : String(value(rawText, env, doc) ?? '');
+        const js = scripted(n, 'text', env); const rawText = pick(n.a, 'text', env);
+        let txt = js !== undefined ? String(js) : rawText != null && NUMERIC.test(rawText) ? rawText : String(value(rawText, env, doc) ?? '');
         const reveal = P('reveal', 1); if (reveal < 1) txt = [...txt].slice(0, Math.round([...txt].length * reveal)).join('');
+        if (env.texts) env.texts.push(txt);
         const size = P('size', 48), weight = P('weight', 400), x = P('x', 0), y = P('y', 0);
         const align = P('align', 'left'), maxw = P('maxw', 0), lh = P('lh', 1.25), font = P('font', '');
         ctx.font = fontOf(P, doc);
@@ -1099,6 +1190,14 @@
         drawPicture(ctx, pic, x, y, w, h, P('fit', 'cover'));
         break;
       }
+      case 'canvas': { // web mode: what the script drew on shape(id).canvas for this frame, placed like an image
+        const cv = env.web && env.web.canvases && env.web.canvases.get(n.a.id); if (!cv) break;
+        const w = P('w', 100), h = P('h', 100), x = P('x', 0) - w * P('ax', 0), y = P('y', 0) - h * P('ay', 0), r = P('r', 0);
+        pivot(x + w / 2, y + h / 2); clipTo();
+        if (r > 0) { const p = new Path2D(); p.roundRect(x, y, w, h, r); ctx.clip(p); }
+        ctx.drawImage(cv, x, y, w, h);
+        break;
+      }
       case 'image': {
         const img = env.images && env.images[n.a.src];
         const w = P('w', 100), h = P('h', 100), x = P('x', 0) - w * P('ax', 0), y = P('y', 0) - h * P('ay', 0), r = P('r', 0);
@@ -1106,8 +1205,8 @@
         if (r > 0) { const p = new Path2D(); p.roundRect(x, y, w, h, r); ctx.clip(p); }
         if (img && img.complete !== false && (img.naturalWidth !== 0 || img.width)) { // a broken image draws the grey box
           const fit = P('fit', 'cover'); const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-          if (fit === 'fill' || !iw) ctx.drawImage(img, x, y, w, h);
-          else { const k = fit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih); const dw = iw * k, dh = ih * k; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore(); }
+          if (fit === 'fill' || !iw) drawImageFast(ctx, img, x, y, w, h);
+          else { const k = fit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih); const dw = iw * k, dh = ih * k; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); drawImageFast(ctx, img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore(); }
         } else { ctx.fillStyle = '#8884'; ctx.fillRect(x, y, w, h); }
         break;
       }
@@ -1123,6 +1222,33 @@
       if (name === 'blur') return 'blur(' + (+v * k).toFixed(2) + 'px)';
       return name + '(' + v + ')';
     });
+  }
+  // drawImage with a shadow blurs the whole picture's alpha every frame: on a large screenshot that is the most
+  // expensive thing a frame draws (tens of ms when the browser paints the canvas on the CPU). An opaque picture's
+  // shadow is the shadow of its rectangle, which canvases blur analytically: draw that (the rectangle itself far off
+  // the canvas, its shadow offset back into place), then the picture without a shadow. Same pixels, a fraction of the work.
+  const OPAQUE = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function opaqueImage(img) {
+    if (!OPAQUE || typeof document === 'undefined' || !(typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement)) return false;
+    let o = OPAQUE.get(img); if (o != null) return o;
+    o = false;
+    try {
+      const n = 24; const c = document.createElement('canvas'); c.width = n; c.height = n; const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; o = true;
+      for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { o = false; break; }
+    } catch (e) { o = false; } // a cross-origin picture cannot be read: keep the exact path
+    OPAQUE.set(img, o); return o;
+  }
+  function drawImageFast(ctx, img, x, y, w, h) {
+    const blur = ctx.shadowBlur || 0, ox = ctx.shadowOffsetX || 0, oy = ctx.shadowOffsetY || 0;
+    const sc = String(ctx.shadowColor || ''); const shadowed = (blur > 0 || ox || oy) && sc && sc !== 'transparent' && !/^rgba\([^)]*,\s*0\)$/.test(sc);
+    if (!shadowed || !ctx.getTransform || !ctx.canvas || !opaqueImage(img)) { ctx.drawImage(img, x, y, w, h); return; }
+    const m = ctx.getTransform(); const det = m.a * m.d - m.b * m.c;
+    if (!det) { ctx.drawImage(img, x, y, w, h); return; }
+    const D = 2 * (ctx.canvas.width + ctx.canvas.height) + 4 * blur + 1000; // device pixels: far outside the canvas
+    const ux = (m.d * D) / det, uy = (-m.b * D) / det; // that distance in user space
+    ctx.save(); ctx.shadowOffsetX = ox + D; ctx.fillStyle = '#000'; ctx.fillRect(x - ux, y - uy, w, h); ctx.restore();
+    const keep = ctx.shadowColor; ctx.shadowColor = 'transparent'; ctx.drawImage(img, x, y, w, h); ctx.shadowColor = keep;
   }
   // a picture (image, video element, canvas) fitted into a box; a grey box while it isn't ready
   function drawPicture(ctx, img, x, y, w, h, fit) {
@@ -1184,10 +1310,13 @@
     }
   }
 
-  // draw the frame at time t; ctx already maps layout units (layout.w × layout.h) to the target
-  function renderFrame(ctx, doc, t, opts, layout, images) {
+  // draw the frame at time t; ctx already maps layout units (layout.w × layout.h) to the target.
+  // web (optional): the running script of a mode="web" document (TSVGWeb.load). It is moved to t here, before every
+  // draw, so previews, exports and the main picture can each ask for any time in any order.
+  function renderFrame(ctx, doc, t, opts, layout, images, web) {
     doc = forOptions(doc, opts);
-    const env = makeEnv(doc, opts, layout, t, images);
+    const env = makeEnv(doc, opts, layout, t, images); env.texts = [];
+    if (web) env.web = web.frame(doc, t, opts, layout);
     ctx.save();
     ctx.fillStyle = paintOf(ctx, env.theme.bg || '#000', env); ctx.fillRect(0, 0, layout.w, layout.h);
     drawNodes(ctx, doc.backdrop, env);
@@ -1203,6 +1332,7 @@
     });
     drawNodes(ctx, doc.overlay, env);
     ctx.restore();
+    return { texts: env.texts };
   }
 
   // ───────────────────────── audio plan ─────────────────────────
@@ -1259,8 +1389,8 @@
   const COMMON = ['x', 'y', 'fill', 'stroke', 'sw', 'cap', 'opacity', 'rot', 'scale', 'sx', 'sy', 'skx', 'sky', 'filter', 'shadow', 'clip', 'mask', 'blend', 'blur', 'dash', 'at', 'dur', 'when', 'only', 'repeat', 'as', 'id', 'grow'];
   const ATTRS = {
     rect: ['w', 'h', 'r', 'ax', 'ay'], circle: ['r', 'from', 'to', 'arc'], ellipse: ['rx', 'ry', 'from', 'to', 'arc'],
-    line: ['x1', 'y1', 'x2', 'y2', 'draw'], path: ['d', 'draw'], text: ['text', 'size', 'weight', 'italic', 'font', 'align', 'maxw', 'lh', 'reveal', 'rich', 'ls', 'split', 'stagger', 'path', 'offset', 'hl'],
-    image: ['src', 'w', 'h', 'r', 'ax', 'ay', 'fit'], video: ['src', 'w', 'h', 'r', 'ax', 'ay', 'fit', 'start', 'rate', 'loop', 'vol', 'poster', 'cliplen'], group: ['w', 'h', 'ax', 'ay'], use: ['ref', 'w', 'h', 'ax', 'ay'],
+    line: ['x1', 'y1', 'x2', 'y2', 'draw'], path: ['d', 'draw'], text: ['text', 'size', 'weight', 'italic', 'font', 'align', 'maxw', 'lh', 'reveal', 'rich', 'ls', 'split', 'stagger', 'path', 'offset', 'hl', 'syntax'],
+    canvas: ['w', 'h', 'r', 'ax', 'ay'], image: ['src', 'w', 'h', 'r', 'ax', 'ay', 'fit'], video: ['src', 'w', 'h', 'r', 'ax', 'ay', 'fit', 'start', 'rate', 'loop', 'vol', 'poster', 'cliplen'], group: ['w', 'h', 'ax', 'ay'], use: ['ref', 'w', 'h', 'ax', 'ay'],
     row: ['w', 'h', 'ax', 'ay', 'gap', 'pad', 'align', 'justify', 'r'], col: ['w', 'h', 'ax', 'ay', 'gap', 'pad', 'align', 'justify', 'r'], grid: ['w', 'h', 'ax', 'ay', 'gap', 'pad', 'align', 'justify', 'r', 'cols'],
   };
   const OTHER = {
@@ -1293,7 +1423,10 @@
       return out;
     };
     const at = (el) => 'line ' + el.line + ' <' + el.name + '>: ';
-    for (const k of r.children) if (!ROOT_KIDS.includes(k.name)) warnings.push(at(k) + 'unknown section, ignored' + hint(k.name, ROOT_KIDS));
+    const WEB_KIDS = ['modules', 'script'];
+    for (const k of r.children) if (WEB_KIDS.includes(k.name)) { if (!doc.web) warnings.push(at(k) + 'only works in web mode (<tsvg mode="web">), ignored'); } else if (!ROOT_KIDS.includes(k.name)) warnings.push(at(k) + 'unknown section, ignored' + hint(k.name, doc.web ? ROOT_KIDS.concat(WEB_KIDS) : ROOT_KIDS));
+    if (r.attrs.mode != null && r.attrs.mode !== 'web') warnings.push(at(r) + 'mode "' + r.attrs.mode + '" is unknown, ignored (web, or leave it out)');
+    if (doc.web) lintWeb(r, doc, at, errors, warnings);
     const checkValue = (el, name, v) => {
       if (v == null) return;
       if (v[0] === '@' && !doc.strings[v.slice(1)]) errors.push(at(el) + name + ': unknown string "' + v + '"' + hint(v.slice(1), Object.keys(doc.strings)));
@@ -1320,12 +1453,14 @@
       if (el.name === 'text' && el.attrs.split && !['word', 'char', 'line'].includes(el.attrs.split)) warnings.push(at(el) + 'split="' + el.attrs.split + '": use word, char or line' + hint(el.attrs.split, ['word', 'char', 'line']));
       if (el.name === 'use' && !doc.symbols[el.attrs.ref]) errors.push(at(el) + 'ref "' + el.attrs.ref + '": no <symbol> with that id' + hint(el.attrs.ref || '', Object.keys(doc.symbols)));
     };
+    const isShape = (n) => SHAPES.has(n) || (n === 'canvas' && !!doc.web);
     const walk = (el, container, inScene) => {
       for (const c of el.children) {
         if ((c.name === 'anim' || c.name === 'keys') && container === 'group') continue; // the group's own, checked with it
-        if (SHAPES.has(c.name)) { const box = c.name === 'group' || LAYOUTS.has(c.name); checkAttrs(c, COMMON.concat(ATTRS[c.name])); for (const k of c.children) { if (k.name === 'anim' || k.name === 'keys') checkAttrs(k, OTHER[k.name], c.name); else if (!(box && (SHAPES.has(k.name) || (inScene && (k.name === 'say' || k.name === 'sfx'))))) warnings.push(at(k) + 'not allowed inside <' + c.name + '>, ignored' + hint(k.name, box ? [...SHAPES] : ['anim', 'keys'])); } if (box) walk(c, 'group', inScene); }
+        if (isShape(c.name)) { const box = c.name === 'group' || LAYOUTS.has(c.name); if (c.name === 'canvas' && !c.attrs.id) warnings.push(at(c) + 'needs an id: the script draws on shape(id).canvas'); checkAttrs(c, COMMON.concat(ATTRS[c.name])); for (const k of c.children) { if (k.name === 'anim' || k.name === 'keys') checkAttrs(k, OTHER[k.name], c.name); else if (!(box && (isShape(k.name) || (inScene && (k.name === 'say' || k.name === 'sfx'))))) warnings.push(at(k) + 'not allowed inside <' + c.name + '>, ignored' + hint(k.name, box ? [...SHAPES] : ['anim', 'keys'])); } if (box) walk(c, 'group', inScene); }
         else if ((c.name === 'say' || c.name === 'sfx') && inScene) checkAttrs(c, OTHER[c.name]);
         else if (c.name === 'say' || c.name === 'sfx') warnings.push(at(c) + 'only works directly inside a <scene>');
+        else if (c.name === 'canvas') warnings.push(at(c) + 'only works in web mode (<tsvg mode="web">), ignored');
         else warnings.push(at(c) + 'unknown element, ignored' + hint(c.name, [...SHAPES, 'say', 'sfx']));
       }
     };
@@ -1336,6 +1471,36 @@
       else if (k.name === 'defs') for (const d of k.children) if (d.name === 'symbol' || d.name === 'clip' || d.name === 'mask') walk(d, d.name);
     }
     return { errors, warnings };
+  }
+
+  // web mode: <modules> and <script>, without running anything
+  const NOT_PURE = [[/\bMath\s*\.\s*random\b/g, 'Math.random()', 'use random(), it gives the same numbers every time'], [/\bDate\s*\.\s*now\b|\bnew\s+Date\b/g, 'the clock (Date)', 'use the t of seek(t)'], [/\bperformance\s*\.\s*now\b/g, 'performance.now()', 'use the t of seek(t)'], [/\b(?:setTimeout|setInterval)\b/g, 'a timer', 'use the t of seek(t)'], [/\b(?:requestAnimationFrame|setAnimationLoop)\b/g, 'its own frame loop', 'TSVG calls seek(t) before every frame'], [/\bnew\s+(?:(?:window\s*\.\s*)?(?:webkit)?AudioContext|Audio)\b/g, 'sound with its own clock, which also is not in the MP4', 'return sound(ac) and use its ac'], [/\.\s*(?:getDelta|getElapsedTime)\b/g, 'a library clock', 'use the t of seek(t)']];
+  function lintWeb(r, doc, at, errors, warnings) {
+    const seen = new Set();
+    for (const s of r.children.filter((c) => c.name === 'modules')) for (const l of s.children) {
+      if (l.name !== 'module') { warnings.push(at(l) + 'only <module> goes in <modules>' + hint(l.name, ['module'])); continue; }
+      for (const k of Object.keys(l.attrs)) if (k !== 'name' && k !== 'src') warnings.push(at(l) + 'unknown attribute "' + k + '", ignored' + hint(k, ['name', 'src']));
+      const n = l.attrs.name, src = l.attrs.src;
+      if (!n || !/^[A-Za-z_$][\w$]*$/.test(n)) errors.push(at(l) + 'needs a name="…" usable in code (modules.' + (n || 'name') + ')'); else if (seen.has(n)) errors.push(at(l) + 'the name "' + n + '" is used twice'); seen.add(n);
+      if (!src) errors.push(at(l) + 'needs src="…"');
+      else if (/^http:/.test(src)) warnings.push(at(l) + 'src uses http:, which https pages block: use https:');
+      else if (/^https:/.test(src) && !/@\d+\.\d+\.\d+|\/v?\d+\.\d+\.\d+\//.test(src)) warnings.push(at(l) + 'src has no exact version (like name@1.2.3): a new release could change this video');
+    }
+    const scripts = r.children.filter((c) => c.name === 'script');
+    if (!scripts.length) warnings.push(at(r) + 'mode="web" but there is no <script>');
+    for (const s of scripts.slice(1)) errors.push(at(s) + 'only one <script> is allowed');
+    if (!scripts.length) return;
+    const el = scripts[0]; if (el.children.length) errors.push(at(el) + 'put the code in <![CDATA[ … ]]>');
+    const line = (i) => 'line ' + (el.line + el.text.slice(0, i).split('\n').length - 1) + ' <script>: ';
+    const noComments = el.text.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"`\\])\/\/.*/g, (m) => m.replace(/[^\n]/g, ' '));
+    const bare = noComments.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => ' '.repeat(m.length));
+    for (const [re, what, instead] of NOT_PURE) for (const m of bare.matchAll(re)) warnings.push(line(m.index) + 'uses ' + what + (/^sound/.test(what) ? ': ' : ', so a frame can look different each time: ') + instead);
+    const ids = {}; (function walk(e) { for (const c of e.children) { if ((SHAPES.has(c.name) || c.name === 'canvas') && c.attrs.id) ids[c.attrs.id] = (ids[c.attrs.id] || 0) + 1; walk(c); } })(r);
+    for (const m of noComments.matchAll(/\bfile\(\s*(['"])([^'"]+)\1\s*\)/g)) if (!doc.assets[m[2]]) errors.push(line(m.index) + 'file("' + m[2] + '"): no <asset> has that id' + hint(m[2], Object.keys(doc.assets)));
+    for (const m of noComments.matchAll(/\bshape\(\s*(['"])([^'"]+)\1\s*\)/g)) {
+      if (!ids[m[2]]) errors.push(line(m.index) + 'shape("' + m[2] + '"): no shape has that id' + hint(m[2], Object.keys(ids)));
+      else if (ids[m[2]] > 1) warnings.push(line(m.index) + 'shape("' + m[2] + '"): ' + ids[m[2]] + ' shapes have that id, the script moves all of them');
+    }
   }
 
   function validate(xml, vo = {}) {
@@ -1360,6 +1525,7 @@
     const ref = (r, what) => { const p = assetPath(doc, r); if (!p) errors.push(what + ': missing src'); else if (files && !files.has(p) && !/^(https?|data):/.test(p)) errors.push(what + ': file not in package: ' + p); };
     for (const [id, a] of Object.entries(doc.assets)) ref(a.src, 'asset ' + id);
     for (const f of doc.fonts) ref(f.src, 'font ' + f.family);
+    if (doc.web) for (const l of doc.web.modules) if (l.src) ref(l.src, 'module ' + l.name);
     for (const a of doc.audio) { if (!doc.assets[a.src] && !/\//.test(a.src || '')) errors.push('audio src "' + a.src + '" is neither an asset id nor a path'); }
     for (const v of Object.values(doc.voices)) ref(v.src, 'voice');
     for (const s of doc.says) for (const l of langs.length ? langs : ['en']) {
@@ -1397,883 +1563,6 @@
     root.Path2D = class { constructor() {} moveTo() {} lineTo() {} rect() {} roundRect() {} ellipse() {} closePath() {} addPath() {} };
   }
 
-  root.TSVG = { VERSION, PKG, forOptions, duckAt, captions, needsLibs, loadLibs, flatten, serializeXML, describeLib, libUrl, lint, parse, parseXML, compile, renderFrame, sayLines, audioPlan, assetPath, defaults, combos, validate, EASE, value, makeEnv };
+  root.TSVG = { VERSION, PKG, syntaxMarkup, forOptions, duckAt, captions, needsLibs, loadLibs, flatten, serializeXML, describeLib, libUrl, lint, parse, parseXML, compile, renderFrame, sayLines, audioPlan, assetPath, defaults, combos, validate, EASE, value, makeEnv, attr, hint, COMMON, ATTRS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.TSVG;
 })(typeof window !== 'undefined' ? window : globalThis);
-
-// ── tsvg-zip.js ──
-// TSVG package (.tsvgz) = a plain zip: main.tsvg at the root + the files it references.
-// Minimal reader/writer, no dependencies. Inflate uses DecompressionStream('deflate-raw')
-// in browsers, or the deflateRaw/inflateRaw functions you pass in (Node's zlib).
-(function (root) {
-  'use strict';
-  const MAIN = 'main.tsvg';
-  let CRC;
-  function crc32(buf) {
-    if (!CRC) { CRC = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; } }
-    let c = 0xffffffff; for (let i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 255] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  }
-  const enc = (s) => new TextEncoder().encode(s);
-  const dec = (b) => new TextDecoder().decode(b);
-
-  async function inflate(data, inflateRaw) {
-    if (inflateRaw) return inflateRaw(data);
-    if (typeof DecompressionStream === 'undefined') throw new Error('this platform cannot inflate zip entries');
-    const ds = new DecompressionStream('deflate-raw');
-    const out = new Response(new Blob([data]).stream().pipeThrough(ds));
-    return new Uint8Array(await out.arrayBuffer());
-  }
-
-  // → Map(path → Uint8Array)
-  async function read(bytes, { inflateRaw } = {}) {
-    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    let eocd = -1; for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw new Error('not a zip file (.tsvgz)');
-    const count = v.getUint16(eocd + 10, true); let p = v.getUint32(eocd + 16, true);
-    const files = new Map();
-    for (let n = 0; n < count; n++) {
-      if (v.getUint32(p, true) !== 0x02014b50) throw new Error('bad zip central directory');
-      const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true);
-      const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
-      const name = dec(b.subarray(p + 46, p + 46 + nlen));
-      const lnlen = v.getUint16(off + 26, true), lxlen = v.getUint16(off + 28, true);
-      const data = b.subarray(off + 30 + lnlen + lxlen, off + 30 + lnlen + lxlen + csize);
-      if (!name.endsWith('/')) {
-        if (method === 0) files.set(name, data.slice());
-        else if (method === 8) files.set(name, await inflate(data, inflateRaw));
-        else throw new Error('zip entry ' + name + ': unsupported compression ' + method);
-      }
-      p += 46 + nlen + xlen + clen;
-    }
-    if (!files.has(MAIN)) throw new Error('package has no ' + MAIN);
-    return files;
-  }
-
-  // entries: [{ path, data: Uint8Array|string }]; deflateRaw optional (text gets compressed when given)
-  function write(entries, { deflateRaw } = {}) {
-    const parts = [], central = []; let off = 0;
-    const now = new Date(); const dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1); const ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-    const sorted = entries.slice().sort((a, b) => (a.path === MAIN ? -1 : b.path === MAIN ? 1 : a.path < b.path ? -1 : 1));
-    for (const e of sorted) {
-      const raw = typeof e.data === 'string' ? enc(e.data) : e.data;
-      const compressible = deflateRaw && /\.(tsvg|xml|json|svg|txt|vtt|ttf|otf|html)$/i.test(e.path);
-      const body = compressible ? deflateRaw(raw) : raw; const method = compressible ? 8 : 0;
-      const name = enc(e.path); const crc = crc32(raw);
-      const h = new DataView(new ArrayBuffer(30));
-      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, method, true); h.setUint16(10, dtime, true); h.setUint16(12, ddate, true);
-      h.setUint32(14, crc, true); h.setUint32(18, body.length, true); h.setUint32(22, raw.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
-      const c = new DataView(new ArrayBuffer(46));
-      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, method, true); c.setUint16(12, dtime, true); c.setUint16(14, ddate, true);
-      c.setUint32(16, crc, true); c.setUint32(20, body.length, true); c.setUint32(24, raw.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
-      parts.push(new Uint8Array(h.buffer), name, body); central.push(new Uint8Array(c.buffer), name);
-      off += 30 + name.length + body.length;
-    }
-    const csize = central.reduce((s, x) => s + x.length, 0);
-    const e = new DataView(new ArrayBuffer(22));
-    e.setUint32(0, 0x06054b50, true); e.setUint16(8, sorted.length, true); e.setUint16(10, sorted.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
-    const all = parts.concat(central, [new Uint8Array(e.buffer)]);
-    const out = new Uint8Array(all.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of all) { out.set(x, p); p += x.length; }
-    return out;
-  }
-  const isZip = (b) => b && b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4;
-
-  root.TSVGZip = { MAIN, read, write, crc32, isZip, text: dec };
-  if (typeof module !== 'undefined' && module.exports) module.exports = root.TSVGZip;
-})(typeof window !== 'undefined' ? window : globalThis);
-
-// ── tsvg-player.js ──
-// TSVG web player: the reference engine for browsers.
-// The .tsvg document carries no HTML/JS; this file is the engine that plays it:
-// canvas renderer, video controls modelled on native players (tap shows controls,
-// centre play/pause and ±10 s, double-tap sides to skip, scrubber with chapters
-// and previews, volume, settings menu with speed / captions / document options,
-// fullscreen, sharp zoom) and a WebAudio mixer with voice / music / sfx buses.
-// The UI lives in a shadow root, so host-page CSS can't break it and it can't leak out.
-(function (root) {
-  'use strict';
-  const TSVG = root.TSVG;
-  const fmtT = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
-  const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-
-  // icons (24×24, currentColor)
-  const I = {
-    play: '<path d="M8 5.5v13l11-6.5z"/>',
-    pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
-    replay: '<path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/>',
-    back: '<path d="M11.5 5V2l-5 4 5 4V7a6 6 0 1 1-6 6h-2a8 8 0 1 0 8-8z"/><text x="12" y="16.2" font-size="6.6" font-weight="700" text-anchor="middle" font-family="system-ui,sans-serif">10</text>',
-    fwd: '<path d="M12.5 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.2" font-size="6.6" font-weight="700" text-anchor="middle" font-family="system-ui,sans-serif">10</text>',
-    vol: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    volLow: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    cc: '<rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="12" y="15" font-size="7" font-weight="800" text-anchor="middle" font-family="system-ui,sans-serif">CC</text>',
-    gear: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 4.6l1.8 1.4-1.8 3.1-2.1-.8a7.5 7.5 0 0 1-1.7 1l-.3 2.2h-3.6l-.3-2.2a7.5 7.5 0 0 1-1.7-1l-2.1.8L4.6 14.5l1.8-1.4a7.7 7.7 0 0 1 0-2.2L4.6 9.5l1.8-3.1 2.1.8a7.5 7.5 0 0 1 1.7-1l.3-2.2h3.6l.3 2.2a7.5 7.5 0 0 1 1.7 1l2.1-.8 1.8 3.1-1.8 1.4a7.7 7.7 0 0 1 0 2.2z"/>',
-    full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-    exitFull: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-    chevron: '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-    left: '<path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
-  };
-  const svg = (name, cls) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${I[name]}</svg>`;
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
-  // host element only (zero specificity: any page rule wins); everything else is inside the shadow root
-  const HOST_CSS = ':where(.tsvgp){display:block;position:relative;width:100%;height:100%;background:#000;overflow:hidden;border-radius:12px;outline:none}' +
-    '.tsvgp.tsvgp-pfs{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;border-radius:0!important}';
-  const CSS = `
-  :host{-webkit-tap-highlight-color:transparent}
-  .p{position:absolute;inset:0;color:#fff;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
-  canvas.main{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
-  .zoomed canvas.main{cursor:grab}
-  button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;border-radius:50%;flex:none}
-  button:focus-visible{outline:2px solid #fff8;outline-offset:2px}
-  svg{width:24px;height:24px;display:block}
-  .ctl{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s;pointer-events:none}
-  .show .ctl{opacity:1;visibility:visible;transition:opacity .15s}
-  .show .ctl .hit{pointer-events:auto}
-  .scrim{position:absolute;inset:0;background:linear-gradient(#0007,transparent 22%,transparent 62%,#000b)}
-  .narrow .scrim{background:#0008}
-  .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:clamp(18px,8vw,64px)}
-  .mid button{width:56px;height:56px;background:#000a}
-  .mid button svg{width:30px;height:30px}
-  .mid [data-a=play]{width:72px;height:72px}
-  .mid [data-a=play] svg{width:40px;height:40px}
-  .wide .mid [data-a=back],.wide .mid [data-a=fwd]{display:none}
-  .wide.playing .mid{display:none}
-  .bottom{position:absolute;left:0;right:0;bottom:0;padding:0 12px 6px}
-  .track{position:relative;height:28px;cursor:pointer;touch-action:none}
-  .rail,.fill{position:absolute;left:0;top:12px;height:4px;border-radius:2px;transition:height .12s,top .12s}
-  .rail{right:0;background:#ffffff40}
-  .fill{background:#ff2d48}
-  .track:hover .rail,.track:hover .fill,.drag .rail,.drag .fill{top:11px;height:6px}
-  .tick{position:absolute;top:10px;width:3px;height:8px;margin-left:-1px;background:#000b;border-radius:1px}
-  .knob{position:absolute;top:7px;width:14px;height:14px;margin-left:-7px;background:#ff2d48;border-radius:50%;transform:scale(.85);transition:transform .12s}
-  .track:hover .knob,.drag .knob{transform:scale(1.15)}
-  .tip{position:absolute;bottom:30px;transform:translateX(-50%);display:none;text-align:center;pointer-events:none}
-  .tip canvas{display:block;border:2px solid #fff;border-radius:8px;background:#000}
-  .tip span{display:inline-block;margin-top:5px;padding:2px 7px;background:#000c;border-radius:5px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .row{display:flex;align-items:center;gap:2px;height:40px}
-  .row button{width:40px;height:40px;border-radius:8px}
-  .row button:hover{background:#ffffff1f}
-  .time{font-variant-numeric:tabular-nums;font-size:13px;margin:0 8px;white-space:nowrap}
-  .chap{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;font-size:13px}
-  .chap:empty{visibility:hidden}
-  .vol{display:flex;align-items:center}
-  .vol input{width:0;opacity:0;transition:width .15s,opacity .15s;margin:0;accent-color:#fff;height:4px;cursor:pointer}
-  .vol:hover input,.vol:focus-within input{width:72px;opacity:1;margin:0 6px 0 2px}
-  [data-a=rate]{font-size:13px;font-weight:600;width:auto!important;padding:0 8px;border-radius:8px}
-  .cc-on [data-a=cc]{box-shadow:inset 0 -3px 0 -1px #ff2d48}
-  .narrow .wideonly,.wideonly.hidden,.row .hidden{display:none!important}
-  .toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:stretch;gap:8px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;background:#1c1c1ef5;border-radius:14px;padding:16px;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 6px 24px #0008;pointer-events:auto;z-index:2}
-  .toast.on{display:flex}
-  .toast .t{font-weight:600;margin:0 18px 4px}
-  .toast button{border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:600;background:#ffffff1f;justify-content:center;text-align:center}
-  .toast button:hover{background:#ffffff33}
-  .toast button.go{background:#fff;color:#000}
-  .toast button.go:hover{background:#e8e8e8}
-  .toast .bar{height:6px;border-radius:3px;background:#ffffff26;overflow:hidden;margin:6px 0 2px}
-  .toast .bar i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .25s}
-  .toast .bar.ind i{width:35%;animation:tsvgp-ind 1.1s ease-in-out infinite}
-  @keyframes tsvgp-ind{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
-  .toast .sub{font-size:12px;opacity:.7;font-variant-numeric:tabular-nums;min-height:1.4em}
-  .toast button.x{position:absolute;top:6px;right:6px;background:none;opacity:.7;padding:6px 9px}
-  .menu .note{padding:8px 14px;font-size:12.5px;opacity:.75;line-height:1.4;white-space:normal;max-width:300px}
-  .wide .narrowonly{display:none!important}
-  .cc{position:absolute;left:50%;bottom:var(--ccb,16px);transform:translateX(-50%);width:max-content;max-width:86%;text-align:center;pointer-events:none;font-size:var(--ccs,16px);transition:bottom .2s}
-  .show .cc{--ccb:var(--ccb-show,80px)}
-  .short.show .cc{display:none}
-  .cc span{background:#000c;padding:2px 8px;border-radius:4px;line-height:1.55;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-  .ripple{position:absolute;top:0;bottom:0;width:34%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:13px;opacity:0;transition:opacity .35s;pointer-events:none;background:radial-gradient(circle at var(--rx) 50%,#ffffff26 0,#ffffff12 45%,transparent 70%)}
-  .ripple.l{left:0;--rx:0%} .ripple.r{right:0;--rx:100%}
-  .ripple.on{opacity:1;transition:none}
-  .zoomtag{position:absolute;top:10px;left:10px;background:#000b;padding:4px 10px;border-radius:14px;font-size:12px;display:none;pointer-events:auto;cursor:pointer}
-  .zoomed .zoomtag{display:block}
-  .menu{position:absolute;right:12px;bottom:56px;background:#1c1c1ef5;border-radius:12px;min-width:250px;max-width:calc(100% - 24px);max-height:calc(100% - 72px);overflow:auto;box-shadow:0 10px 40px #000a;display:none;padding:6px 0;pointer-events:auto;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-  .menu.open{display:block}
-  .narrow .menu{left:0;right:0;bottom:0;max-width:none;max-height:calc(100% - 8px);border-radius:16px 16px 0 0;padding:6px 0 14px}
-  .narrow .menu:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:#fff5;margin:4px auto 6px}
-  .menu .item{display:flex;align-items:center;gap:12px;width:100%;padding:0 14px;height:44px;border-radius:0;font-size:14px;text-align:left;justify-content:flex-start}
-  .menu .item:hover{background:#ffffff14}
-  .menu .item .k{flex:1}
-  .menu .item .v{opacity:.7;font-size:13px}
-  .menu .item svg{width:20px;height:20px;opacity:.8}
-  .menu .head{font-weight:600;border-bottom:1px solid #ffffff1a;margin-bottom:4px}
-  .menu .item .ck{width:20px;display:inline-flex}
-  .menu .item:not(.on) .ck svg{visibility:hidden}
-  .menu-bg{position:absolute;inset:0;display:none;pointer-events:auto}
-  .menu-open .menu-bg{display:block}
-  .narrow.menu-open .menu-bg{background:#0006}
-  .err{position:absolute;left:12px;top:12px;right:12px;color:#ff6b6b;font:13px ui-monospace,monospace;pointer-events:none}`;
-
-  class Player {
-    // files: { path → URL } (e.g. blob URLs from a .tsvgz); base: URL the relative paths resolve against;
-    // controls: false draws frames only (posters, thumbnails)
-    constructor(host, { files = {}, base, onOptions, controls = true } = {}) {
-      if (!document.getElementById('tsvgp-css')) { const st = document.createElement('style'); st.id = 'tsvgp-css'; st.textContent = HOST_CSS; document.head.appendChild(st); }
-      this.host = host; this.files = files; this.base = base || (typeof location !== 'undefined' ? location.href : ''); this.onOptions = onOptions;
-      this.t = 0; this.rate = 1; this.playing = false; this.cc = true; this.layoutPref = 'auto'; this.volume = 1; this.muted = false; this.controls = controls;
-      this.zoom = 1; this.panX = 0; this.panY = 0; this.images = {}; this.loadedFonts = new Set(); this.lines = [];
-      this.el = document.createElement('div'); this.el.className = 'tsvgp'; this.el.tabIndex = 0;
-      this.el.setAttribute('role', 'region'); this.el.setAttribute('aria-label', 'Video player');
-      const sr = this.el.attachShadow({ mode: 'open' });
-      sr.innerHTML = `<style>${CSS}</style><div class="p">
-        <canvas class="main"></canvas>
-        <div class="cc"></div>
-        <div class="ripple l">${svg('back')}<span>10 s</span></div><div class="ripple r"><span>10 s</span>${svg('fwd')}</div>
-        <div class="menu-bg"></div>
-        <div class="ctl">
-          <div class="scrim"></div>
-          <div class="mid">
-            <button class="hit" data-a="back" aria-label="Back 10 seconds">${svg('back')}</button>
-            <button class="hit" data-a="play" aria-label="Play">${svg('play')}</button>
-            <button class="hit" data-a="fwd" aria-label="Forward 10 seconds">${svg('fwd')}</button>
-          </div>
-          <div class="bottom hit">
-            <div class="track" role="slider" aria-label="Seek" tabindex="0"><div class="rail"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div><div class="tip"><canvas></canvas><span></span></div></div>
-            <div class="row">
-              <button class="wideonly" data-a="play2" aria-label="Play">${svg('play')}</button>
-              <div class="vol"><button data-a="mute" aria-label="Mute (m)">${svg('vol')}</button><input class="wideonly" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></div>
-              <span class="time"></span><span class="chap"></span>
-              <button class="hidden" data-a="voice" aria-label="Narration voice">${svg('mic')}</button>
-              <button data-a="cc" aria-label="Captions (c)">${svg('cc')}</button>
-              <button class="wideonly" data-a="rate" aria-label="Playback speed">1×</button>
-              <button data-a="menu" aria-label="Settings">${svg('gear')}</button>
-              <button data-a="fs" aria-label="Fullscreen (f)">${svg('full')}</button>
-            </div>
-          </div>
-        </div>
-        <div class="zoomtag" title="Reset zoom"></div>
-        <div class="menu" role="menu"></div>
-        <div class="toast" role="status"></div>
-        <div class="err"></div>
-      </div>`;
-      host.appendChild(this.el);
-      this.sr = sr; this.p = sr.querySelector('.p');
-      this.q = (s) => sr.querySelector(s);
-      this.canvas = this.q('canvas.main'); this.ctx = this.canvas.getContext('2d');
-      if (!controls) { this.q('.ctl').remove(); this.q('.cc').remove(); this.q('.menu').remove(); }
-      else this.wire();
-      this.showControls(true);
-      new ResizeObserver(() => this.draw()).observe(this.el);
-    }
-
-    url(path) { return this.files[path] || new URL(path, this.base).href; }
-    // the document as timed for the current options (scene lengths may follow the narration's language)
-    get tl() { return TSVG.forOptions(this.doc, this.opts); }
-    async load(xml) {
-      // imports / components: load the libraries (tsvg:<name> from jsr.io at this engine's version), flatten, serve their files
-      if (TSVG.needsLibs(xml)) {
-        // root.TSVG_FILES (dist/tsvg-libs.js): the built-in libraries bundled by URL, for pages that cannot fetch (claude.ai artifacts)
-        const reg = root.TSVG_FILES || {};
-        const o = { base: this.base, fetchText: async (u) => { if (typeof reg[u] === 'string') return reg[u]; const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); } };
-        const libs = await TSVG.loadLibs(xml, o); const f = TSVG.flatten(xml, libs, o);
-        if (f.errors.length) throw new Error(f.errors[0]);
-        const blobOf = (e) => { const s = atob(e.b64); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return URL.createObjectURL(new Blob([b], { type: e.type })); };
-        for (const [p, u] of Object.entries(f.files)) if (!this.files[p]) this.files[p] = reg[u] && reg[u].b64 ? blobOf(reg[u]) : u;
-        xml = f.xml;
-      }
-      const doc = TSVG.parse(xml);
-      this.doc = doc; this.opts = Object.assign(TSVG.defaults(doc), this.keepOpts(doc));
-      for (const [id, a] of Object.entries(doc.assets)) {
-        if (a.type === 'video') { // a <video> clip: an element the frame drives (seek when paused, play in sync when playing)
-          if (!this.images[a.src]) this.images[a.src] = this.makeVideo(a.src);
-          this.images[id] = this.images[a.src];
-          if (a.poster && !this.images[a.poster]) { const im = new Image(); im.onload = () => this.draw(); im.src = this.url(a.poster); this.images[a.poster] = im; }
-          continue;
-        }
-        if (a.type !== 'image') continue;
-        if (!this.images[a.src]) { const im = new Image(); im.onload = () => this.draw(); im.src = this.url(a.src); this.images[a.src] = im; }
-        this.images[id] = this.images[a.src];
-      }
-      this.syncLines();
-      await Promise.race([this.loadFonts(), new Promise((r) => setTimeout(r, 3000))]);
-      this.t = Math.min(this.t, this.tl.duration);
-      this.buildTicks(); this.syncLines(); this.renderMenu(); this.draw();
-      if (this.controls) { this.q('[data-a=voice]').classList.toggle('hidden', !this.lines.length); if (root.speechSynthesis && !this._vc) { this._vc = 1; speechSynthesis.addEventListener('voiceschanged', () => this.renderMenu()); } }
-      if (this.playing) this.ensureAudio().then(() => this.syncAudio(true));
-      return doc;
-    }
-    // one <video> element per clip node (two nodes may show the same file at different times)
-    makeVideo(path) {
-      const pl = this; const pool = new Map();
-      const make = () => {
-        const el = document.createElement('video');
-        el.muted = true; el.playsInline = true; el.preload = 'auto'; el.setAttribute('playsinline', ''); el.src = this.url(path);
-        el.addEventListener('seeked', () => { if (!pl.playing) pl.draw(); });
-        el.addEventListener('loadeddata', () => pl.draw());
-        const v = { el, used: 0 }; (pl.videos = pl.videos || []).push(v); return v;
-      };
-      return { frame(ct, rate, vol, n) {
-        const key = n ? (n.line || 0) + '|' + n.a.start + '|' + n.a.rate : '';
-        let v = pool.get(key); if (!v) { v = make(); pool.set(key, v); }
-        const el = v.el; v.used = pl.drawId;
-        if (pl.thumbing) return el.readyState >= 2 ? el : null; // scrub previews never seek the real clip
-        el.muted = !(vol > 0) || pl.muted; el.volume = Math.min(1, Math.max(0, (vol || 0) * pl.volume)); el.playbackRate = (rate || 1) * pl.rate;
-        const d = el.currentTime - ct;
-        if (pl.playing) { if (el.paused) { el.currentTime = ct; el.play().catch(() => {}); } else if (Math.abs(d) > 0.3) el.currentTime = ct; }
-        else { if (!el.paused) el.pause(); if (Math.abs(d) > 0.03 && !el.seeking) el.currentTime = ct; }
-        return el.readyState >= 2 ? el : null;
-      } };
-    }
-    // .tsvgz bytes (or a URL to .tsvg / .tsvgz)
-    async loadPackage(bytes) {
-      const files = await root.TSVGZip.read(bytes);
-      for (const u of Object.values(this.files)) if (String(u).startsWith('blob:')) URL.revokeObjectURL(u);
-      this.files = {}; this.images = {}; this.loadedFonts = new Set(); for (const v of this.videos || []) { v.el.pause(); v.el.removeAttribute('src'); } this.videos = []; if (this.clipEls) { for (const ce of this.clipEls.values()) ce.el.pause(); this.clipEls.clear(); }
-      for (const [path, data] of files) if (path !== root.TSVGZip.MAIN) this.files[path] = URL.createObjectURL(new Blob([data], { type: mimeOf(path) }));
-      return this.load(root.TSVGZip.text(files.get(root.TSVGZip.MAIN)));
-    }
-    async open(url) {
-      const r = await fetch(url); if (!r.ok) throw new Error('fetch ' + url + ': ' + r.status);
-      const b = new Uint8Array(await r.arrayBuffer());
-      if (root.TSVGZip && root.TSVGZip.isZip(b)) return this.loadPackage(b);
-      this.base = new URL(url, this.base).href; return this.load(new TextDecoder().decode(b));
-    }
-    async loadFonts() {
-      if (typeof FontFace === 'undefined') return;
-      await Promise.all(this.doc.fonts.map(async (f) => {
-        const key = f.family + '|' + f.weight + '|' + f.style + '|' + f.src; if (this.loadedFonts.has(key)) return;
-        try { const ff = new FontFace(f.family, 'url(' + JSON.stringify(this.url(f.src)) + ')', { weight: f.weight, style: f.style }); await ff.load(); document.fonts.add(ff); this.loadedFonts.add(key); }
-        catch (e) { console.warn('font', f.family, e); }
-      }));
-    }
-    keepOpts(doc) { const o = {}; if (this.opts) for (const op of doc.options) if (this.opts[op.id] && op.choices.some((c) => c.id === this.opts[op.id])) o[op.id] = this.opts[op.id]; return o; }
-
-    // ── audio ──
-    // One <audio> element per clip, routed through WebAudio bus gains (voice / music / sfx / custom) into a
-    // master gain (the volume control). Speed belongs to the player, like any video: every element plays
-    // at the player's rate, pitch preserved.
-    async ensureAudio() {
-      const AC = root.AudioContext || root.webkitAudioContext;
-      if (!this.ac && AC) { this.ac = new AC(); this.master = this.ac.createGain(); this.master.connect(this.ac.destination); this.buses = {}; }
-      if (this.ac && this.ac.state === 'suspended') await this.ac.resume().catch(() => {});
-      this.buildClips(); this.applyMix();
-    }
-    bus(name) { if (!this.buses[name]) { const g = this.ac.createGain(); g.connect(this.master); this.buses[name] = g; } return this.buses[name]; }
-    buildClips() {
-      const want = new Map();
-      for (const c of TSVG.audioPlan(this.doc, this.opts).clips) { const path = TSVG.assetPath(this.doc, c.src); if (path) want.set(c.bus + '|' + path + '|' + c.start, Object.assign({}, c, { path })); }
-      this.clipEls = this.clipEls || new Map();
-      for (const [k, ce] of this.clipEls) if (!want.has(k)) { ce.el.pause(); this.clipEls.delete(k); }
-      for (const [k, c] of want) {
-        if (this.clipEls.has(k)) continue;
-        const url = this.url(c.path); const el = new Audio();
-        el.preload = 'auto'; el.loop = !!c.loop; el.preservesPitch = el.mozPreservesPitch = el.webkitPreservesPitch = true;
-        const u = new URL(url, location.href); // file:// media is cross-origin to WebAudio (it would play silent): use element volume
-        const local = /^(blob|data):/.test(url) || (u.protocol !== 'file:' && u.origin === location.origin);
-        el.src = url;
-        const ce = { el, clip: c, gain: null };
-        // cross-origin media without CORS would play silent through WebAudio: keep those on element volume
-        if (this.ac && local) { try { const src = this.ac.createMediaElementSource(el); const g = this.ac.createGain(); g.gain.value = c.vol == null ? 1 : c.vol; src.connect(g); g.connect(this.bus(c.bus)); ce.gain = g; } catch (e) {} }
-        el.addEventListener('loadedmetadata', () => this.syncLines());
-        // when the duration is unknown (streams, servers without ranges), 'ended' tells us where the clip stops
-        el.addEventListener('ended', () => { if (!c.loop) ce.endedAt = c.start + el.currentTime; });
-        this.clipEls.set(k, ce);
-      }
-    }
-    applyMix() {
-      const out = this.muted ? 0 : this.volume;
-      if (this.master) this.master.gain.setTargetAtTime(out, this.ac.currentTime, 0.03);
-      if (!this.clipEls) return;
-      const mix = (this.doc && this.doc.mixes[this.opts.mix]) || {};
-      const gainOf = (b) => (mix[b] == null ? 1 : mix[b]);
-      this.duckK = null; // re-apply ducking on the next sync
-      if (this.ac) for (const b in this.buses) this.buses[b].gain.setTargetAtTime(gainOf(b), this.ac.currentTime, 0.05);
-      for (const ce of this.clipEls.values()) if (!ce.gain) ce.el.volume = Math.min(1, Math.max(0, (ce.clip.vol == null ? 1 : ce.clip.vol) * gainOf(ce.clip.bus) * out));
-    }
-    // keep every element where the timeline says it should be; called each frame while playing
-    syncAudio(force) {
-      if (!this.clipEls) return;
-      // ducking: the music bus dips while a line is spoken (mix duck=…)
-      const mix = (this.doc && this.doc.mixes[this.opts.mix]) || {};
-      if (mix.duck != null) {
-        if (!this.duckLines || this.duckKey !== JSON.stringify(this.opts)) { this.duckLines = TSVG.sayLines(this.doc, this.opts); this.duckKey = JSON.stringify(this.opts); }
-        const k = TSVG.duckAt(this.doc, this.opts, this.t, this.duckLines);
-        if (this.duckK == null || Math.abs(k - this.duckK) > 0.01) { this.duckK = k; const g = (mix.music == null ? 1 : mix.music) * k; if (this.ac && this.buses.music) this.buses.music.gain.setTargetAtTime(g, this.ac.currentTime, 0.04); for (const ce of this.clipEls.values()) if (!ce.gain && ce.clip.bus === 'music') ce.el.volume = Math.min(1, Math.max(0, (ce.clip.vol == null ? 1 : ce.clip.vol) * g * (this.muted ? 0 : this.volume))); }
-      }
-      for (const ce of this.clipEls.values()) {
-        const el = ce.el, c = ce.clip, d = el.duration, known = isFinite(d) && d > 0;
-        let local = this.t - c.start; if (c.loop && known && local >= 0) local %= d;
-        const active = this.playing && local >= 0 && (c.loop || (known ? local < d - 0.02 : !(ce.endedAt != null && this.t >= ce.endedAt - 0.02)));
-        if (!active) { if (!el.paused) el.pause(); continue; }
-        if (el.playbackRate !== this.rate) el.playbackRate = this.rate;
-        if (el.paused) { try { el.currentTime = local; } catch (e) {} el.play().catch(() => {}); }
-        else if (force || Math.abs(el.currentTime - local) > 0.2) el.currentTime = local;
-      }
-    }
-    stopAudio() { this.syncAudio(); if (root.speechSynthesis) speechSynthesis.cancel(); }
-    // spoken lines without a baked clip use on-device TTS when a voice exists for the language
-    ttsCross(prev, now) {
-      if (!root.speechSynthesis || this.muted || this.ttsVoice === 'off') return;
-      const mix = this.doc.mixes[this.opts.mix]; if (mix && mix.voice === 0) return;
-      for (const l of this.lines) if (!l.clip && prev < l.start && l.start <= now) {
-        const vs = speechSynthesis.getVoices(); const v = vs.find((v) => v.voiceURI === this.ttsVoice) || vs.find((v) => v.lang.toLowerCase().startsWith(l.lang)); if (!v) continue;
-        const u = new SpeechSynthesisUtterance(l.text); u.voice = v; u.lang = v.lang; u.rate = this.rate; u.volume = this.volume; speechSynthesis.speak(u);
-      }
-    }
-    // ── voice: browser speech voices, or generate clips in this browser (Kokoro / tiny-voca) for every spoken line ──
-    voiceRow() {
-      const lang = this.opts.lang || 'en', g = this.gen;
-      const vs = root.speechSynthesis ? speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang)) : [];
-      const made = this.lines.length && this.lines.every((l) => l.clip);
-      const choices = Object.entries(VOICE_ENGINES).map(([id, e]) => ({ id: 'gen:' + id, label: (made && this.genEngine === id ? 'Made with ' : 'Generate with ') + e.label }))
-        .concat(vs.slice(0, 12).map((v) => ({ id: v.voiceURI, label: 'Browser: ' + v.name })), made ? [] : [{ id: 'off', label: 'Captions only (no voice)' }]);
-      const cur = g ? g.msg : made ? (this.genEngine ? VOICE_ENGINES[this.genEngine].label.split(' ')[0] : 'Recorded') : this.ttsVoice === 'off' ? 'Captions only' : (vs.find((v) => v.voiceURI === this.ttsVoice) || vs[0] || { name: 'None' }).name;
-      const note = g ? g.msg : this.genErr ? this.genErr : made ? 'Every line has a voice clip.' : vs.length ? 'Lines without a clip are read by your browser\'s voice. Generate makes natural voice clips in this browser (nothing is uploaded).' : 'Your browser has no voice for this language. Generate makes voice clips in this browser (nothing is uploaded).';
-      return { id: '__voice', label: 'Voice', cur, note, choices, val: made && this.genEngine ? 'gen:' + this.genEngine : this.ttsVoice || (vs[0] && vs[0].voiceURI) };
-    }
-    // speak every line of the current language with engine (kokoro | voca); clips become blob URLs, <voices> entries
-    // join the document (scene timing follows them). Returns { 'key|lang': { src, dur, hash, engine } } (what tsvg bake writes).
-    async generateVoices(name) {
-      const eng = VOICE_ENGINES[name]; if (!eng || this.gen) return;
-      const lang = this.opts.lang || 'en', ENGINE = name + ':' + eng.voice, set = (msg, frac, sub) => { this.gen = { msg: msg + (frac != null ? ' ' + Math.round(frac * 100) + '%' : '') }; this.renderMenu(); if (this._toast === 'gen') this.progress(msg, frac, sub); };
-      this.genErr = null;
-      try {
-        set('Getting the voice ready…', null, 'First time only; your browser keeps it after that.');
-        const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
-        const speak = (Player.speakers[name] = Player.speakers[name] || eng.load((a, b, msg) => (msg ? set(msg, null, 'First time only; your browser keeps it after that.') : set('Downloading the voice…', a / b, mb(a) + ' of ' + mb(b) + ' MB · first time only'))));
-        const fn = await speak.catch((e) => { delete Player.speakers[name]; throw e; });
-        // caption chunks of one sentence ("b3.0", "b3.1"… with no full stop between them) are voiced together and cut
-        // apart afterwards, so the voice keeps one intonation instead of ending every chunk like a sentence
-        const lines = this.lines.slice(), out = {}, t0 = performance.now(), groups = [];
-        for (const l of lines) {
-          const g = groups[groups.length - 1], beat = (k) => k.replace(/\.\d+$/, '');
-          if (fn.joined && g && beat(g[0].key) === beat(l.key) && /\.\d+$/.test(l.key) && !/[.!?…]["')\]]?$/.test(g[g.length - 1].speak.trim())) g.push(l); else groups.push([l]);
-        }
-        let i = 0;
-        for (const g of groups) {
-          const el = (performance.now() - t0) / 1000, left = i ? Math.ceil((el / i) * (lines.length - i)) : 0;
-          set('Making the voice…', i / lines.length, `Line ${i + 1} of ${lines.length}` + (left ? ` · about ${left < 60 ? left + ' s' : Math.ceil(left / 60) + ' min'} left` : ''));
-          const whole = g.map((l) => l.speak.trim()).join(' ');
-          const hashes = await Promise.all(g.map(async (l, k) => (await sha1(name + '|' + eng.voice + '|' + (g.length > 1 ? whole + '#' + k : l.speak))).slice(0, 10))); // single lines: same hash as tsvg bake
-          const paths = hashes.map((h) => 'tts/' + h + '.wav');
-          if (paths.some((p) => !Player.clipDur[p] || !this.files[p])) {
-            const rs = g.length > 1 ? await fn.joined(g.map((l) => l.speak.trim())) : [await fn(g[0].speak)];
-            rs.forEach((r, k) => { this.files[paths[k]] = URL.createObjectURL(wavBlob(r.samples, r.rate)); Player.clipDur[paths[k]] = r.samples.length / r.rate; });
-          }
-          g.forEach((l, k) => { out[l.key + '|' + lang] = this.doc.voices[l.key + '|' + lang] = { src: paths[k], dur: Player.clipDur[paths[k]], hash: hashes[k], engine: ENGINE }; });
-          i += g.length;
-        }
-        if (this.doc.views) this.doc.views.clear(); // re-time scenes to the new clips
-        this.genEngine = name; this.gen = null;
-        this.t = Math.min(this.t, this.tl.duration); this.buildTicks(); this.syncLines(); if (this.ac) { this.buildClips(); this.syncAudio(true); }
-        this.renderMenu(); this.draw(); return out;
-      } catch (e) {
-        this.gen = null;
-        this.genErr = 'Voice: ' + (e && e.message || e);
-        this.renderMenu(); throw e;
-      }
-    }
-    // first play of a video with lines that have no clip: a centred card to pick the voice before it starts
-    voicePrompt() {
-      // both engines run everywhere (claude.ai artifacts load them as script packs): tiny-voca is smaller, Kokoro sounds better
-      const captions = () => { this.ttsVoice = 'off'; this.toast(); this.play(); };
-      this.toast('This video has narration. Pick a voice:', [
-        ['go', 'Voice · tiny-voca (~32 MB, once)', () => this.makeVoice('voca')],
-        ['', 'Best voice · Kokoro (~66 MB, once)', () => this.makeVoice('kokoro')],
-        ['', 'Captions only', captions],
-      ], 0, captions);
-    }
-    async makeVoice(name) {
-      this._toast = 'gen'; this.toast(null); this.progress('Getting the voice ready…', null);
-      const go = () => { this.toast(); this.play(); };
-      try { await this.generateVoices(name); this._toast = null; this.toast(); this.play(); }
-      catch (e) { this._toast = null; this.toast(this.genErr || String(e), [['go', 'Play with captions', go], ['', 'Choose voice', () => { this.toast(); this.openMenu('__voice'); }]], 0, go); }
-    }
-    // progress card: text, a bar (frac 0–1, or null = still working) and a small line under it
-    progress(text, frac, sub) {
-      const el = this.q('.toast');
-      if (!el.querySelector('.bar')) this.toast(text, []), el.querySelector('.t').insertAdjacentHTML('afterend', '<div class="bar"><i></i></div><span class="sub"></span>');
-      el.querySelector('.t').textContent = text; el.querySelector('.sub').textContent = sub || '';
-      el.querySelector('.bar').classList.toggle('ind', frac == null); el.querySelector('.bar i').style.width = frac == null ? '' : Math.round(frac * 100) + '%';
-    }
-    // toast(text, [[cls, label, fn]…], hideAfterMs, onClose): a card in the middle of the player; toast() hides it
-    toast(text, buttons, ms, onClose) {
-      const el = this.q('.toast'); clearTimeout(this._toastT);
-      if (text == null) { el.classList.remove('on'); return; }
-      if (buttons !== undefined || !el.classList.contains('on')) {
-        el.innerHTML = `<span class="t"></span>` + (buttons || []).map((b, i) => `<button class="${b[0]}" data-i="${i}">${esc(b[1])}</button>`).join('') + (ms ? '' : `<button class="x" data-i="x" aria-label="Dismiss">✕</button>`);
-        el.onclick = (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.i === 'x') return onClose ? onClose() : this.toast(); buttons[+b.dataset.i][2](); };
-        el.onpointerdown = (e) => e.stopPropagation();
-      }
-      el.querySelector('.t').textContent = text; el.classList.add('on');
-      if (ms) this._toastT = setTimeout(() => el.classList.remove('on'), ms);
-    }
-    setVolume(v) { this.volume = Math.min(1, Math.max(0, v)); if (this.volume > 0) this.muted = false; this.applyMix(); this.ui(); }
-    toggleMute() { this.muted = !this.muted; if (!this.muted && this.volume === 0) this.volume = 0.5; this.applyMix(); this.ui(); }
-
-    // ── transport ──
-    async play() {
-      if (this.controls && !this._asked && this.lines.some((l) => !l.clip)) { this._asked = true; return this.voicePrompt(); }
-      if (this.t >= this.tl.duration - 0.05) this.t = 0;
-      this.playing = true; this.p.classList.add('playing'); await this.ensureAudio();
-      this.clock = performance.now(); this.syncAudio(true); this.loop(); this.ui(); this.showControls(false);
-    }
-    pause() { this.playing = false; this.p.classList.remove('playing'); this.stopAudio(); this.ui(); this.showControls(true); }
-    toggle() { this.playing ? this.pause() : this.play(); }
-    seek(t) { this.t = Math.min(this.tl.duration, Math.max(0, t)); if (this.playing) { this.clock = performance.now(); this.syncAudio(true); } this.draw(); }
-    setRate(r) { this.rate = +r; this.syncAudio(true); this.ui(); }
-    loop() {
-      if (!this.playing) return;
-      const now = performance.now(); const prev = this.t;
-      this.t += ((now - this.clock) / 1000) * this.rate; this.clock = now;
-      this.ttsCross(prev, this.t); this.syncAudio();
-      if (this.t >= this.tl.duration) { this.t = this.tl.duration; this.draw(); return this.pause(); }
-      this.draw(); requestAnimationFrame(() => this.loop());
-    }
-
-    layout() {
-      const L = this.doc.layouts; const want = this.layoutPref;
-      if (want !== 'auto') return L.find((l) => l.id === want) || L[0];
-      const r = this.el.clientWidth / Math.max(1, this.el.clientHeight);
-      return L.slice().sort((a, b) => Math.abs(Math.log(a.w / a.h / r)) - Math.abs(Math.log(b.w / b.h / r)))[0];
-    }
-    syncLines() {
-      this.lines = TSVG.sayLines(this.doc, this.opts);
-      for (const l of this.lines) { const ce = l.clip && this.clipEls && [...this.clipEls.values()].find((x) => x.clip.path === TSVG.assetPath(this.doc, l.clip)); if (ce && isFinite(ce.el.duration)) l.dur = ce.el.duration + 0.3; }
-    }
-
-    draw() {
-      if (!this.doc) return;
-      const dpr = root.devicePixelRatio || 1; const W = this.el.clientWidth, H = this.el.clientHeight;
-      if (this.canvas.width !== Math.round(W * dpr) || this.canvas.height !== Math.round(H * dpr)) { this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr); }
-      const L = this.layout(); const ctx = this.ctx;
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-      const s = Math.min(W / L.w, H / L.h) * dpr * this.zoom;
-      const ox = (W * dpr - L.w * s) / 2 + this.panX * dpr, oy = (H * dpr - L.h * s) / 2 + this.panY * dpr;
-      ctx.setTransform(s, 0, 0, s, ox, oy);
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L.w, L.h); ctx.clip();
-      this.drawId = (this.drawId || 0) + 1;
-      try { TSVG.renderFrame(ctx, this.doc, this.t, this.opts, L, this.images); this.err = null; } catch (e) { this.err = e; console.error(e); }
-      for (const v of this.videos || []) if (v.used !== this.drawId && !v.el.paused) v.el.pause(); // clips off screen stop
-      ctx.restore();
-      this.q('.err').textContent = this.err ? 'render error: ' + this.err.message : '';
-      const narrow = W < 600;
-      this.p.classList.toggle('narrow', narrow); this.p.classList.toggle('wide', !narrow); this.p.classList.toggle('short', H < 340);
-      this.p.style.setProperty('--ccs', Math.max(12, Math.min(22, W * 0.024)) + 'px');
-      this.p.style.setProperty('--ccb-show', (narrow ? 84 : 78) + 'px');
-      this.p.classList.toggle('zoomed', this.zoom > 1.01);
-      this.ui();
-    }
-    thumb(t) {
-      const c = this.q('.tip canvas'); const L = this.layout(); const w = L.w > L.h ? 176 : 96; const h = Math.round((w * L.h) / L.w);
-      c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
-      const ctx = c.getContext('2d'); ctx.setTransform((w * 2) / L.w, 0, 0, (w * 2) / L.w, 0, 0);
-      this.thumbing = true; try { TSVG.renderFrame(ctx, this.doc, t, this.opts, L, this.images); } catch (e) {} this.thumbing = false;
-    }
-
-    ui() {
-      if (!this.doc || !this.controls) return;
-      const d = this.tl.duration, k = d ? this.t / d : 0, ended = !this.playing && this.t >= d - 0.05;
-      this.q('.fill').style.width = k * 100 + '%'; this.q('.knob').style.left = k * 100 + '%';
-      this.q('.track').setAttribute('aria-valuenow', Math.round(this.t)); this.q('.track').setAttribute('aria-valuemax', Math.round(d));
-      this.q('.time').textContent = fmtT(this.t) + ' / ' + fmtT(d);
-      const icon = this.playing ? 'pause' : ended ? 'replay' : 'play'; const label = this.playing ? 'Pause' : ended ? 'Replay' : 'Play';
-      for (const b of this.sr.querySelectorAll('[data-a=play],[data-a=play2]')) { if (b.dataset.icon !== icon) { b.innerHTML = svg(icon); b.dataset.icon = icon; } b.setAttribute('aria-label', label); b.dataset.state = this.playing ? 'playing' : 'paused'; }
-      this.q('[data-a=rate]').textContent = (this.rate === 1 ? '1' : String(this.rate)) + '×';
-      this.p.classList.toggle('cc-on', this.cc);
-      const vi = this.muted || this.volume === 0 ? 'mute' : this.volume < 0.5 ? 'volLow' : 'vol';
-      const mb = this.q('[data-a=mute]'); if (mb.dataset.icon !== vi) { mb.innerHTML = svg(vi); mb.dataset.icon = vi; }
-      mb.setAttribute('aria-label', this.muted ? 'Unmute (m)' : 'Mute (m)');
-      const vr = this.q('.vol input'); if (this.sr.activeElement !== vr) vr.value = this.muted ? 0 : this.volume;
-      const fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement) || this.el.classList.contains('tsvgp-pfs');
-      const fb = this.q('[data-a=fs]'); const fi = fsOn ? 'exitFull' : 'full'; if (fb.dataset.icon !== fi) { fb.innerHTML = svg(fi); fb.dataset.icon = fi; }
-      const ch = this.tl.chapters.filter((c) => c.t <= this.t + 1e-6).pop();
-      this.q('.chap').textContent = ch ? '· ' + this.str(ch.label) : '';
-      const line = this.cc && this.lines.find((l) => this.t >= l.start && this.t < l.start + l.dur);
-      const cc = this.q('.cc'); const want = line ? line.text : '';
-      if (cc.dataset.text !== want) { cc.dataset.text = want; cc.innerHTML = want ? '<span></span>' : ''; if (want) cc.firstChild.textContent = want; }
-      this.q('.zoomtag').textContent = 'Zoom ' + this.zoom.toFixed(1) + '× · tap to reset';
-    }
-    str(v) { return v && v[0] === '@' ? TSVG.value(v, TSVG.makeEnv(this.doc, this.opts, this.doc.layouts[0], 0), this.doc) : v; }
-
-    // controls overlay: shown while paused; while playing, shown on demand and hidden after a few seconds
-    showControls(on) {
-      if (!this.controls) return;
-      clearTimeout(this._hide);
-      const keep = !this.playing || this.p.classList.contains('menu-open') || this._dragging;
-      if (on || keep) {
-        this.p.classList.add('show');
-        if (this.playing && !keep) this._hide = setTimeout(() => this.showControls(false), 3000);
-      } else this.p.classList.remove('show');
-    }
-
-    buildTicks() { if (this.controls) this.q('.ticks').innerHTML = this.tl.chapters.filter((c) => c.t > 0).map((c) => `<div class="tick" style="left:${(c.t / this.tl.duration) * 100}%"></div>`).join(''); }
-
-    // settings menu: a list of rows (Speed ›, Captions, each document option ›, Layout ›), each opening a submenu
-    menuRows() {
-      const rows = [{ id: '__rate', label: 'Playback speed', cur: this.rate === 1 ? 'Normal' : this.rate + '×', choices: SPEEDS.map((r) => ({ id: String(r), label: r === 1 ? 'Normal' : r + '×' })), val: String(this.rate) },
-        { id: '__cc', label: 'Captions', cur: this.cc ? 'On' : 'Off', choices: [{ id: 'on', label: 'On' }, { id: 'off', label: 'Off' }], val: this.cc ? 'on' : 'off' }];
-      for (const o of this.doc.options) { const c = o.choices.find((x) => x.id === this.opts[o.id]); rows.push({ id: o.id, label: this.str(o.label), cur: c ? this.str(c.label) : this.opts[o.id], choices: o.choices.map((x) => ({ id: x.id, label: this.str(x.label) })), val: this.opts[o.id] }); }
-      // chapters (0.10): jump to any chapter from the menu
-      const chs = this.tl.chapters; if (chs.length > 1) { const cur = chs.filter((c) => c.t <= this.t + 1e-6).pop(); rows.unshift({ id: '__chapter', label: 'Chapters', cur: cur ? this.str(cur.label) : '', choices: chs.map((c, i) => ({ id: String(i), label: fmtT(c.t) + '  ' + this.str(c.label) })), val: cur ? String(chs.indexOf(cur)) : '' }); }
-      if (this.lines.length) rows.push(this.voiceRow());
-      if (this.doc.layouts.length > 1) rows.push({ id: '__layout', label: 'Layout', cur: this.layoutPref === 'auto' ? 'Auto' : this.layoutPref, choices: [{ id: 'auto', label: 'Auto (fit screen)' }].concat(this.doc.layouts.map((l) => ({ id: l.id, label: l.id + ' · ' + l.w + '×' + l.h }))), val: this.layoutPref });
-      return rows;
-    }
-    renderMenu() {
-      if (!this.controls || !this.doc) return;
-      const m = this.q('.menu'); const rows = this.menuRows(); const sub = this.menuSub && rows.find((r) => r.id === this.menuSub);
-      if (!sub) m.innerHTML = rows.map((r) => `<button class="item" role="menuitem" data-row="${esc(r.id)}"><span class="k">${esc(r.label)}</span><span class="v">${esc(r.cur)}</span>${svg('chevron')}</button>`).join('');
-      else m.innerHTML = `<button class="item head" data-back="1">${svg('left')}<span class="k">${esc(sub.label)}</span></button>` +
-        (sub.note ? `<div class="note">${esc(sub.note)}</div>` : '') + sub.choices.map((c) => `<button class="item${c.id === sub.val ? ' on' : ''}" role="menuitemradio" aria-checked="${c.id === sub.val}" data-g="${esc(sub.id)}" data-c="${esc(c.id)}"><span class="ck">${svg('check')}</span><span class="k">${esc(c.label)}</span></button>`).join('');
-    }
-    openMenu(sub) { this.menuSub = sub || null; this.menuDirect = !!sub; this.renderMenu(); this.q('.menu').classList.add('open'); this.p.classList.add('menu-open'); this.showControls(true); }
-    closeMenu() { this.q('.menu').classList.remove('open'); this.p.classList.remove('menu-open'); this.menuSub = null; this.showControls(true); }
-    setOption(g, c) {
-      if (g === '__layout') { this.layoutPref = c; this.zoom = 1; this.panX = this.panY = 0; }
-      else if (g === '__rate') { this.setRate(+c); }
-      else if (g === '__cc') { this.cc = c === 'on'; }
-      else if (g === '__voice') { if (c.startsWith('gen:')) { this.generateVoices(c.slice(4)).catch(() => {}); return; } this.ttsVoice = c; }
-      else if (g === '__chapter') { const ch = this.tl.chapters[+c]; if (ch) this.seek(ch.t); }
-      else { this.opts[g] = c; this.t = Math.min(this.t, this.tl.duration); this.buildTicks(); this.syncLines(); if (g === 'mix') this.applyMix(); if (this.playing) this.ensureAudio().then(() => this.syncAudio(true)); }
-      if (this.onOptions) this.onOptions(this.opts);
-      this.renderMenu(); this.draw();
-    }
-    // zoom keeping the point (mx, my) — relative to the player centre — fixed on screen
-    zoomAt(z, mx = 0, my = 0) {
-      z = Math.min(12, Math.max(1, z)); const k = z / this.zoom;
-      this.panX = mx - (mx - this.panX) * k; this.panY = my - (my - this.panY) * k; this.zoom = z;
-      if (z === 1) this.panX = this.panY = 0; this.draw();
-    }
-    ripple(side) { const f = this.q('.ripple.' + side); f.classList.add('on'); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('on'), 500); }
-    fullscreen() {
-      const doc = document, el = this.el;
-      if (doc.fullscreenElement || doc.webkitFullscreenElement) return (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
-      if (el.classList.contains('tsvgp-pfs')) { el.classList.remove('tsvgp-pfs'); return this.draw(); }
-      const req = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (req) { const r = req.call(el); if (r && r.catch) r.catch(() => { el.classList.add('tsvgp-pfs'); this.draw(); }); }
-      else { el.classList.add('tsvgp-pfs'); this.draw(); } // iPhone Safari: no element fullscreen, fill the viewport instead
-    }
-
-    wire() {
-      const act = {
-        play: () => this.toggle(), play2: () => this.toggle(),
-        back: () => { this.seek(this.t - 10); this.ripple('l'); }, fwd: () => { this.seek(this.t + 10); this.ripple('r'); },
-        cc: () => { this.cc = !this.cc; this.renderMenu(); this.ui(); },
-        rate: () => this.openMenu('__rate'), voice: () => this.openMenu('__voice'), menu: () => (this.p.classList.contains('menu-open') ? this.closeMenu() : this.openMenu()),
-        fs: () => this.fullscreen(), mute: () => this.toggleMute(),
-      };
-      this.sr.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); act[b.dataset.a](); this.showControls(true); }));
-      const vr = this.q('.vol input');
-      vr.addEventListener('input', (e) => { e.stopPropagation(); this.setVolume(+vr.value); this.showControls(true); });
-      vr.addEventListener('pointerdown', (e) => e.stopPropagation());
-      // menu
-      const menu = this.q('.menu');
-      menu.addEventListener('click', (e) => {
-        e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.back) { this.menuSub = null; this.renderMenu(); }
-        else if (b.dataset.row) { this.menuSub = b.dataset.row; this.menuDirect = false; this.renderMenu(); }
-        else if (b.dataset.g) { this.setOption(b.dataset.g, b.dataset.c); if (b.dataset.c.startsWith('gen:')) return; this.menuSub = null; this.renderMenu(); if (this.menuDirect || this.p.classList.contains('narrow')) this.closeMenu(); }
-      });
-      this.q('.menu-bg').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.closeMenu(); });
-      // scrubber: drag (mouse or touch) with a live preview frame; hover previews too
-      const track = this.q('.track'); const tip = this.q('.tip');
-      const at = (e) => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * this.tl.duration; };
-      const preview = (t) => {
-        const r = track.getBoundingClientRect(); tip.style.display = 'block'; this.thumb(t);
-        const half = (tip.offsetWidth || 180) / 2; tip.style.left = Math.min(r.width - half, Math.max(half, (t / this.tl.duration) * r.width)) + 'px';
-        const ch = this.tl.chapters.filter((c) => c.t <= t).pop(); tip.querySelector('span').textContent = fmtT(t) + (ch ? ' · ' + this.str(ch.label) : '');
-      };
-      track.addEventListener('pointerdown', (e) => { e.stopPropagation(); this._dragging = true; this.p.classList.add('drag'); track.setPointerCapture(e.pointerId); this.seek(at(e)); preview(at(e)); this.showControls(true); });
-      track.addEventListener('pointermove', (e) => { const t = at(e); if (this._dragging) this.seek(t); if (this._dragging || e.pointerType === 'mouse') preview(t); });
-      const end = () => { if (!this._dragging) return; this._dragging = false; this.p.classList.remove('drag'); tip.style.display = 'none'; this.showControls(true); };
-      track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
-      track.addEventListener('pointerleave', () => { if (!this._dragging) tip.style.display = 'none'; });
-      track.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); this.seek(this.t + (e.key === 'ArrowLeft' ? -5 : 5)); } });
-      // the video surface. Touch: tap shows/hides the controls, double-tap a side skips 10 s.
-      // Mouse: click plays/pauses, double-click toggles fullscreen, moving shows the controls.
-      // Wheel / pinch zooms (re-rendered, never blurry); drag pans while zoomed.
-      const surface = this.p; let lastTap = 0, lastX = 0, pan = null, pinch = null; const pts = new Map();
-      const inUi = (e) => e.composedPath().some((n) => n.classList && (n.classList.contains('hit') || n.classList.contains('menu') || n.classList.contains('zoomtag')));
-      surface.addEventListener('pointerdown', (e) => {
-        if (inUi(e)) return;
-        pts.set(e.pointerId, e);
-        if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: this.zoom }; pan = null; }
-        else pan = { x: e.clientX, y: e.clientY, px: this.panX, py: this.panY, moved: false, type: e.pointerType };
-      });
-      surface.addEventListener('pointermove', (e) => {
-        if (e.pointerType === 'mouse' && !pts.size) { this.showControls(true); return; }
-        if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
-        if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; this.zoom = Math.min(12, Math.max(1, (pinch.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) / pinch.d)); if (this.zoom === 1) this.panX = this.panY = 0; this.draw(); return; }
-        if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (Math.abs(dx) + Math.abs(dy) > 6) pan.moved = true; if (this.zoom > 1 && pan.moved) { this.panX = pan.px + dx; this.panY = pan.py + dy; this.draw(); } }
-      });
-      const up = (e) => {
-        if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
-        if (pinch) { if (!pts.size) pinch = null; return; }
-        if (!pan || pan.moved || e.type === 'pointercancel') { pan = null; return; }
-        const r = this.el.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const now = performance.now(); const type = pan.type; pan = null;
-        if (type === 'mouse') { // click = play/pause, double-click = fullscreen
-          if (now - lastTap < 300) { clearTimeout(this._tap); act.fs(); lastTap = 0; return; }
-          lastTap = now; clearTimeout(this._tap);
-          this._tap = setTimeout(() => { if (this.p.classList.contains('menu-open')) this.closeMenu(); else { this.toggle(); this.showControls(true); } }, 220);
-          return;
-        }
-        // touch / pen
-        const side = x < 0.35 ? 'l' : x > 0.65 ? 'r' : '';
-        if (side && now - lastTap < 320 && Math.abs(x - lastX) < 0.25) { clearTimeout(this._tap); side === 'l' ? act.back() : act.fwd(); lastTap = now; lastX = x; return; }
-        lastTap = now; lastX = x; clearTimeout(this._tap);
-        this._tap = setTimeout(() => {
-          if (this.p.classList.contains('menu-open')) return this.closeMenu();
-          if (this.p.classList.contains('show') && this.playing) this.showControls(false); else this.showControls(true);
-        }, side ? 300 : 0);
-      };
-      surface.addEventListener('pointerup', up); surface.addEventListener('pointercancel', up);
-      surface.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && this.playing && !this.p.classList.contains('menu-open')) { clearTimeout(this._hide); this._hide = setTimeout(() => this.showControls(false), 600); } });
-      this.canvas.addEventListener('wheel', (e) => {
-        if (!e.ctrlKey && Math.abs(e.deltaY) < 1) return;
-        e.preventDefault(); const r = this.el.getBoundingClientRect();
-        this.zoomAt(this.zoom * Math.exp(-e.deltaY / 400), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
-      }, { passive: false });
-      this.q('.zoomtag').addEventListener('click', (e) => { e.stopPropagation(); this.zoomAt(1); });
-      for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => this.draw());
-      this.el.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && this.p.classList.contains('menu-open')) { e.preventDefault(); e.stopPropagation(); return this.closeMenu(); }
-        if (e.key === 'Escape' && this.el.classList.contains('tsvgp-pfs')) { e.preventDefault(); return this.fullscreen(); }
-        const k = { ' ': 'play', k: 'play', j: 'back', ArrowLeft: 'back', l: 'fwd', ArrowRight: 'fwd', c: 'cc', f: 'fs', m: 'mute' }[e.key];
-        if (k) { e.preventDefault(); act[k](); this.showControls(true); }
-        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.setVolume((this.muted ? 0 : this.volume) + (e.key === 'ArrowUp' ? 0.1 : -0.1)); this.showControls(true); }
-        else if (e.key === '>' || e.key === '<') { const i = SPEEDS.indexOf(this.rate); const n = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, (i < 0 ? 3 : i) + (e.key === '>' ? 1 : -1)))]; this.setRate(n); this.renderMenu(); }
-        else if (/^[0-9]$/.test(e.key)) this.seek((this.tl.duration * +e.key) / 10);
-      });
-    }
-  }
-  function mimeOf(p) {
-    const e = (p.split('.').pop() || '').toLowerCase();
-    return { ogg: 'audio/ogg', opus: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif', ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' }[e] || 'application/octet-stream';
-  }
-  Player.speakers = {}; Player.clipDur = {}; // per page: engines load once, clips are reused across documents
-  // in-browser TTS engines, loaded on demand from jsdelivr (Kokoro: same model, voice and hash as `tsvg bake`)
-  const VOICE_CDN = 'https://cdn.jsdelivr.net/npm/@dixitram/tsvg-voice@0.1.0/', KOKORO_CDN = 'https://cdn.jsdelivr.net/npm/@dixitram/tsvg-voice-kokoro-q8@0.1.0/', ORT_DIST = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.2/dist/', PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.26.4/';
-  // can this page download (models fetched at run time)? claude.ai artifacts refuse every fetch
-  let dlProbe = null;
-  const canDownload = () => (dlProbe = dlProbe || fetch('https://cdn.jsdelivr.net/npm/pyodide@0.26.4/package.json', { method: 'HEAD' }).then((r) => r.ok, () => false));
-  const loadScript = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = () => { el.remove(); ok(); }; el.onerror = () => no(new Error('Failed to fetch ' + src)); document.head.appendChild(el); });
-  // a voice package (scripts/build-voice.mjs): voice.js + parts/<n>.js carry gzipped files as base64; returns { key → bytes }.
-  // Each part is decoded the moment it arrives and its text dropped (holding all the base64 at once crashed artifact frames).
-  async function packedFiles(base, onProgress, name = 'TSVG_VOICE') {
-    if (!root[name]) await loadScript(base + 'voice.js');
-    const ix = root[name], all = new Uint8Array(ix.total); let at = 0, done = 0;
-    const dec = Uint8Array.fromBase64 ? (b) => Uint8Array.fromBase64(b) : (b) => { const s = atob(b), u = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k); return u; };
-    root.TSVG_VOICE_PART = (n, b64) => { const u = dec(b64); all.set(u, at); at += u.length; };
-    for (const p of ix.parts) { onProgress(done, ix.total); await loadScript(base + 'parts/' + p.n + '.js'); done += p.bytes; }
-    onProgress(ix.total, ix.total); delete root.TSVG_VOICE_PART;
-    const reg = {};
-    await Promise.all(ix.entries.map(async (e) => { reg[e.key] = new Uint8Array(await new Response(new Blob([all.subarray(e.at, e.at + e.gz)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }));
-    return reg;
-  }
-  // answer fetch() for the packed URLs from memory (the libraries ask for them by URL); returns the undo
-  const serveFrom = (reg) => {
-    const f0 = root.fetch;
-    root.fetch = (u, o) => { const k = String((u && u.url) || u), b = reg[k]; return b ? Promise.resolve(new Response(b, { headers: { 'content-type': /\.wasm$/.test(k) ? 'application/wasm' : /\.json$/.test(k) ? 'application/json' : 'application/octet-stream' } })) : f0(u, o); };
-    return () => { root.fetch = f0; };
-  };
-  const VOICE_ENGINES = {
-    kokoro: { label: 'Kokoro (best, ~66–90 MB once)', voice: 'af_heart', async load(onProgress) {
-      // ponytail: always WASM q8 (~90 MB, the size the button promises); WebGPU wants fp32 (~310 MB) and fails where navigator.gpu has no adapter
-      // where the page can't fetch (claude.ai artifacts), the same files come from @dixitram/tsvg-voice-kokoro-q8 (scripts);
-      // the shim stays on: kokoro-js fetches the voice file on first generate, and it passes every other URL through
-      if (!(await canDownload())) serveFrom(await packedFiles(root.TSVG_KOKORO_BASE || KOKORO_CDN, onProgress, 'TSVG_VOICE_KOKORO'));
-      const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm'), files = {};
-      const t = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm', progress_callback: (e) => {
-        if (e.status !== 'progress' || !e.total || !onProgress) return; files[e.file] = [e.loaded, e.total];
-        const v = Object.values(files); onProgress(v.reduce((a, f) => a + f[0], 0), v.reduce((a, f) => a + f[1], 0));
-      } });
-      return async (text) => { const a = await t.generate(text, { voice: 'af_heart' }); return { samples: a.audio, rate: a.sampling_rate }; }; // ponytail: one generate per line (~510 tokens max)
-    } },
-    voca: { label: 'tiny-voca (quick, ~32 MB once)', voice: 'M2', async load(onProgress) {
-      // @dixitram/tsvg-voice (scripts/build-voice.mjs): tiny-voca + its dizione phonemizer on Pyodide + numpy + onnxruntime,
-      // all as scripts, so it runs in claude.ai artifacts too. Pyodide and onnxruntime fetch their files; we answer from memory.
-      const reg = await packedFiles(root.TSVG_VOICE_BASE || VOICE_CDN, onProgress);
-      const undo = serveFrom(reg);
-      let py, session;
-      try {
-        onProgress(0, 0, 'Starting the voice…');
-        if (!root.loadPyodide) await loadScript(PYODIDE + 'pyodide.js');
-        py = await root.loadPyodide({ indexURL: PYODIDE }); await py.loadPackage('numpy');
-        py.FS.mkdirTree('/dizione-data'); py.FS.mkdirTree('/dizione-src/dizione/data');
-        for (const [k, b] of Object.entries(reg)) {
-          if (k.startsWith('voca:phonemizer/')) py.FS.writeFile('/dizione-data/' + k.slice(16), b);
-          else if (k.startsWith('voca:dizione/')) py.FS.writeFile('/dizione-src/dizione/' + k.slice(13), b);
-        }
-        py.runPython(`
-import json, os, sys
-os.environ["DIZIONE_DATA"] = "/dizione-data"
-sys.path.insert(0, "/dizione-src")
-import dizione
-def tsvg_phonemize(text):
-    try: r = dizione.phonemize(text)
-    except ValueError: return "null"
-    return json.dumps({"ids": list(r.ids), "stress": list(r.stress)})
-tsvg_phonemize("Warm up.")`);
-        const ort = await import(ORT_DIST + 'ort.wasm.min.mjs');
-        Object.assign(ort.env.wasm, { wasmPaths: ORT_DIST, numThreads: 1 }); // no threads: artifacts aren't cross-origin isolated
-        session = await ort.InferenceSession.create(reg['voca:model.onnx'], { executionProviders: ['wasm'] });
-        var T = ort.Tensor;
-      } finally { undo(); }
-      const cfg = JSON.parse(new TextDecoder().decode(reg['voca:config.json'])), voice = Math.max(0, cfg.voices.indexOf('M2'));
-      const phon = py.globals.get('tsvg_phonemize'), LIMIT = 500; // the model reads up to 512 tokens per call
-      const ints = (a) => new T('int64', BigInt64Array.from(a, BigInt), [1, a.length]), one = (v) => new T('float32', Float32Array.from([v]), [1]);
-      const pieces = (text, outp) => { // a sentence that phonemizes too long splits at commas, then in halves
-        const p = JSON.parse(phon(text)); if (!p) return; if (p.ids.length <= LIMIT) return void outp.push(p);
-        const parts = text.split(/(?<=[,;:])\s+/).length > 1 ? text.split(/(?<=[,;:])\s+/) : [text.slice(0, text.length >> 1), text.slice(text.length >> 1)];
-        for (const t of parts) pieces(/[.!?,;:]$/.test(t.trim()) ? t : t + '.', outp);
-      };
-      const run = async (p) => (await session.run({ tokens: ints(p.ids), stress: ints(p.stress), voice: new T('int64', BigInt64Array.from([BigInt(voice)]), [1]), speed: one(1), pitch_shift: one(0), pitch_range: one(1) }));
-      const SP = cfg.vocab['<sp>'], HOP = cfg.hop || 256;
-      // one sentence given as caption chunks: voice it whole, cut the audio where each chunk's tokens end (durations: frames per token)
-      const joined = async (texts) => {
-        const whole = texts.join(' '), full = JSON.parse(phon(/[.!?…]["')\]]?$/.test(whole) ? whole : whole + '.'));
-        if (!full || full.ids.length > LIMIT) return Promise.all(texts.map((t) => speak(t)));
-        const r = await run(full), audio = r.audio.data, dur = r.durations.data, ends = [];
-        let pos = 1; // after <bos>; chunks phonemized alone give the same tokens, plus an <sp> where a chunk ends without a mark
-        for (let k = 0; k < texts.length; k++) {
-          const p = JSON.parse(phon(texts[k])); if (!p) return Promise.all(texts.map((t) => speak(t)));
-          pos += p.ids.length - 2; ends.push(pos);
-          if (k < texts.length - 1 && full.ids[pos] === SP) pos++;
-        }
-        if (pos !== full.ids.length - 1) { const n = full.ids.length - 2; for (let k = 0; k < ends.length; k++) ends[k] = 1 + Math.round(((k + 1) / ends.length) * n); } // ponytail: context changed the phones; split evenly by tokens
-        const at = (t) => { let f = 0; for (let k = 0; k < t; k++) f += Number(dur[k]); return Math.min(audio.length, f * HOP); };
-        let peak = 0; for (let k = 0; k < audio.length; k++) peak = Math.max(peak, Math.abs(audio[k]));
-        const g = peak > 0.99 ? 0.99 / peak : 1;
-        return ends.map((e, k) => { const a = audio.slice(k ? at(ends[k - 1]) : 0, k === ends.length - 1 ? audio.length : at(e)); if (g !== 1) for (let q = 0; q < a.length; q++) a[q] *= g; return { samples: a, rate: 24000 }; });
-      };
-      const speak = async (text) => {
-        const ps = [], chunks = [];
-        for (const sn of text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s+(?=["'(\[]?[A-Z0-9])/)) pieces(/[.!?…,;:]["')\]]?$/.test(sn) ? sn : sn + '.', ps); // the model wants a closing mark
-        for (const p of ps) chunks.push((await run(p)).audio.data);
-        const n = chunks.reduce((a, c) => a + c.length, 0), out = new Float32Array(n); let o = 0, peak = 0;
-        for (const c of chunks) { out.set(c, o); o += c.length; }
-        for (let k = 0; k < n; k++) peak = Math.max(peak, Math.abs(out[k]));
-        if (peak > 0.99) for (let k = 0; k < n; k++) out[k] *= 0.99 / peak; // the model can peak a little above 1.0
-        return { samples: out, rate: 24000 };
-      };
-      speak.joined = joined;
-      return speak;
-    } },
-  };
-  function wavBlob(samples, rate) {
-    const b = new DataView(new ArrayBuffer(44 + samples.length * 2)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-    w(0, 'RIFF'); b.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-    b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, samples.length * 2, true);
-    for (let i = 0; i < samples.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 0x7fff, true);
-    return new Blob([b], { type: 'audio/wav' });
-  }
-  async function sha1(t) { return [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join(''); }
-  Player.voiceEngines = VOICE_ENGINES;
-  root.TSVGPlayer = Player;
-})(typeof window !== "undefined" ? window : globalThis);
-
-// ── autoplay ──
-(function () {
-  if (typeof document === 'undefined') return;
-  const go = () => document.querySelectorAll('script[type="text/tsvg"][data-play]').forEach(async (s) => {
-    const box = document.createElement('div'); box.style.cssText = 'width:100%;aspect-ratio:16/9;max-height:100vh';
-    s.parentNode.insertBefore(box, s);
-    try { const p = new TSVGPlayer(box, { base: location.href }); await p.load(s.textContent); window.player = window.player || p; }
-    catch (e) { box.style.cssText = 'padding:16px;color:#c33;font:14px monospace;white-space:pre-wrap'; box.textContent = 'TSVG: ' + (e && e.message || e); console.error(e); }
-  });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-})();

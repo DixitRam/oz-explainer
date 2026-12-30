@@ -5,7 +5,8 @@ Usage: python3 captions.py assets/transcript.json [--fix fixes.json] [--max-word
 Input: a list of {text,start,end} (or {"words":[...]}). Output: [{text,start,end}] with start = first word - 0.05,
 end = min(last word + 0.1, next group start - 0.06). Breaks at punctuation, max words, or a pause; a group shorter than --min-words joins its neighbour
 (sentence-end groups join the previous one). Keeps ? and ! ; trailing commas/full stops are dropped.
---fix: JSON map of ASR words to script spellings, e.g. {"subindex":"sub-index","meter.":"metre."}.
+--fix: JSON map of spoken spellings to what the viewer should read, e.g. {"Oy-zom": "Oizom", "A-Q-I": "AQI"}
+       (assets/transcript.json already has the script's own words, so only respellings need an entry).
        Keys may be several words to merge an ASR split: {"hazo sense": "HazoSense"}; a value "" drops the word.
 """
 import argparse, json
@@ -27,15 +28,19 @@ if multi:
         else:
             merged.append(words[i]); i += 1
     words = merged
-words = [w for w in words if fix.get(w["text"], w["text"]) != ""]
+def fixed(t):                                            # "Oy-zom." finds the key "Oy-zom" and keeps its full stop
+    bare = t.rstrip(".,?!;:")
+    if t in fix: return fix[t]
+    return fix[bare] and fix[bare] + t[len(bare):] if bare in fix else t
+words = [w for w in words if fixed(w["text"]) != ""]
 # ASR often stretches a word before a long silence (the last word runs to the end of the audio):
 # cap every word at a plausible spoken length so its caption does not linger over the next shot
 words = [{**w, "end": min(w["end"], w["start"] + 0.3 + 0.09 * len(w["text"]))} for w in words]
 groups, cur = [], []
 for i, w in enumerate(words):
-    t = fix.get(w["text"], w["text"]); cur.append({**w, "text": t})
+    t = fixed(w["text"]); cur.append({**w, "text": t})
     nxt = words[i + 1] if i + 1 < len(words) else None
-    if t[-1:] in ".,?!" or len(cur) >= a.max_words or nxt is None or nxt["start"] - w["end"] > a.pause:
+    if (t[-1:] in ".?!:;" or (t[-1:] == "," and len(cur) >= 3)) or len(cur) >= a.max_words or nxt is None or nxt["start"] - w["end"] > a.pause:
         groups.append(cur); cur = []
 # merge orphan groups ("to", "ID", "time?") into a neighbour, staying within max_words + 1
 i = 0
@@ -47,6 +52,10 @@ while i < len(groups):
         if i > 0 and len(groups[i - 1]) + len(g) <= a.max_words + 1:
             groups[i - 1] += g; groups.pop(i); continue
     i += 1
+for i in range(1, len(groups)):                          # a last word left alone ("... / it."): share with the group before
+    p, g = groups[i - 1], groups[i]
+    if len(g) < a.min_words and len(p) > 3 and p[-1]["text"][-1:] not in ".?!":
+        k = (len(p) + len(g) + 1) // 2; both = p + g; groups[i - 1], groups[i] = both[:k], both[k:]
 out = []
 for gi, g in enumerate(groups):
     st, en = max(0.0, g[0]["start"] - 0.05), g[-1]["end"] + 0.1

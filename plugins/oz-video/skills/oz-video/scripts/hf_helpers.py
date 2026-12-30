@@ -39,14 +39,20 @@ class Project:
         return re.sub(r"[^a-z0-9]", "", w)
 
     def cue(self, phrase, n=1, after=0.0, end=False):
-        """Start time of `phrase` (one or more words) in the narration; n-th match at/after `after`.
+        """Start time of `phrase` (one or more words) in the narration; n-th match at/after `after` (0.4 s of slack, so after=scene_start(...) finds a scene's first word).
         end=True gives the end time of its last word. Raises if not found (so a re-voice that drops a
         cue word fails loudly instead of silently mistiming)."""
         target = [self._norm(x) for x in phrase.split()]   # "twenty-four" stays one token -> "24"
         ws = [self._norm(w["text"]) for w in self.words]
+        mark = phrase.strip()[-1:] if phrase.strip()[-1:] in ".,?!:;" else ""
+        if mark and any(ws[i:i + len(target)] == target and self.words[i + len(target) - 1]["text"].endswith(mark)
+                        and self.words[i]["start"] >= after - 0.4 for i in range(len(ws) - len(target) + 1)):
+            ok = lambda i: self.words[i + len(target) - 1]["text"].endswith(mark)   # cue("zero,"): the one with the comma
+        else:
+            ok = lambda i: True
         hits = 0
         for i in range(len(ws) - len(target) + 1):
-            if ws[i:i + len(target)] == target and self.words[i]["start"] >= after:
+            if ws[i:i + len(target)] == target and ok(i) and self.words[i]["start"] >= after - 0.4:   # word times are off by up to ~0.3 s
                 hits += 1
                 if hits == n:
                     return self.words[i + len(target) - 1]["end"] if end else self.words[i]["start"]

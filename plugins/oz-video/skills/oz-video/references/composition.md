@@ -16,6 +16,16 @@ In a camera world, what matters is the size *on screen*:
 - **Recap / overview shots:** show at most 3–5 big labels (≥ 28 px on screen); dim or hide small detail. If a recap needs everything readable, build it as its own layout, not as a pull-back.
 - Numbers the viewer must catch: ≥ 48 px on screen.
 
+## Key phrases: one short phrase, one big word
+At the hook, the turn and the takeaway (3–6 times in a 60–90 s film), put the words that matter *in the picture*. Labels and data stay as they are.
+- **1–4 words, one phrase at a time**, on the spoken word. A second line may join below when it finishes the sentence ("every / **twelve months**").
+- **One emphasised word per phrase**, the one that carries the meaning: same font, heavier (800 against 600), **1.5–2.6× the plain size** (plain 56–72 px, key word 88–190 px), in the focus colour. Yellow only on dark; on bright gray use the dark teal `#1B8E95`. Two emphasised words = none.
+- **Placement:** on the empty side, right next to the thing it names, left edges aligned. About 28 px of clear space between the plain line and the tall letters below it (`d`, `f`, `h`, `l` reach high: look at a frame).
+- **Never a box or strip behind it.** Over footage use a dark gradient from the empty side (93% → 78% at 20% → 42% at 40% → 0 at 60% of the width). Exception: the tape and black-box labels of mixed media and Vox.
+- It stays until its thought is over, then leaves in 0.12 s before the next one.
+- The bottom caption rests while the same words stand in the picture (`voice-and-captions.md` §4).
+- A giant numeral (400–600 px) may stand *behind* the subject when one number is the story.
+
 ## Code, protocols, technical strings
 Narrate the idea; show the exact strings on a card.
 - A **code card**: ≤ 4 lines, ≤ 40 characters a line, mono ≥ 30 px on screen, the changing part highlighted (accent background), everything else ink at 70%.
@@ -37,6 +47,12 @@ A frame where the camera rests is judged like a designed slide. Each of these wa
 - **Children stay inside their parents** with padding: a slide-in panel ends at its window's border, a sticker label fits its box (measure with `text_w()`, then shrink the font or widen the carrier), a focus ring stays inside its card (grow the card or use a smaller ring).
 - **UI redraws stay readable at the framing they are shown in.** A whole-app framing at 0.9× turns 16 px rows into 14 px: show fewer rows bigger, or don't let the viewer need to read them there.
 - Check them: TSVG with `Layout` in the generator (every box with its parent, every camera hold with `show=`), both engines with `scripts/frame_lint.py` on the hold frames (`qa.md`).
+
+## Balance
+- Nothing important leaves the frame during a move: check the lid of an opening card and the end of a camera push.
+- Faces centred in their frame, no head cut off. Icons centred by eye; logos of equal importance equally large.
+- Two near-identical shots in a row are one shot whose text changes.
+- For a crowded frame, show the user a still and get a yes before animating it.
 
 ## Camera landings
 - **Arrive at something.** When the camera lands on a station, something is already there or starts appearing within 0.3 s; never land on empty ground and wait for the word.
